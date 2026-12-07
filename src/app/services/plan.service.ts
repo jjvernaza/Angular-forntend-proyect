@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -6,7 +7,7 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class PlanService {
-  private apiUrl = 'http://api.ictlatam.com/api/planes';
+  private apiUrl = `${environment.apiUrl}/planes`;
 
   constructor(private http: HttpClient) { }
 

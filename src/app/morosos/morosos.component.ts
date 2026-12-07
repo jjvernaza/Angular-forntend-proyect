@@ -5,6 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
 
+type Orden = 'mora' | 'deuda' | 'nombre' | 'sector';
+
 @Component({
   selector: 'app-morosos',
   standalone: true,
@@ -13,12 +15,20 @@ import { AuthService } from '../services/auth.service';
   styleUrls: ['./morosos.component.css']
 })
 export class MorososComponent implements OnInit {
+  readonly opcionesMeses = [1, 2, 3, 4, 6, 12];
+
   morosos: any[] = [];
-  mesesDeudaSeleccionado: number = 3;
-  isLoading: boolean = false;
-  totalDeuda: number = 0;
-  promedioMesesDeuda: number = 0;
-  tienePermiso: boolean = false;
+  mesesDeudaSeleccionado = 1;
+  filtroTexto = '';
+  filtroSector = '';
+  orden: Orden = 'mora';
+  isLoading = false;
+  exportando = false;
+  errorMessage = '';
+
+  tienePermiso = false;
+  puedeExportar = false;
+  puedeRegistrarPago = false;
 
   constructor(
     private apiService: ApiService,
@@ -27,74 +37,94 @@ export class MorososComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.verificarPermisos();
-    if (this.tienePermiso) {
-      this.cargarMorosos();
-    }
-  }
-
-  private verificarPermisos(): void {
     this.tienePermiso = this.authService.hasPermission('morosos.ver');
+    this.puedeExportar = this.authService.hasPermission('morosos.exportar');
+    this.puedeRegistrarPago = this.authService.hasPermission('pagos.crear');
+    if (this.tienePermiso) this.cargarMorosos();
   }
 
   cargarMorosos(): void {
-    if (!this.tienePermiso) return;
-
     this.isLoading = true;
+    this.errorMessage = '';
     this.apiService.getMorososPorMeses(this.mesesDeudaSeleccionado).subscribe({
-      next: (data) => {
-        this.morosos = data;
-        this.calcularEstadisticas();
+      next: data => {
+        this.morosos = data || [];
         this.isLoading = false;
       },
-      error: (err) => {
-        console.error('❌ Error al cargar morosos:', err);
+      error: err => {
         this.isLoading = false;
-        alert('Error al cargar clientes morosos. Por favor, intente nuevamente.');
+        this.errorMessage = err?.message || 'Error al cargar clientes morosos.';
       }
     });
   }
 
-  calcularEstadisticas(): void {
-    this.totalDeuda = this.morosos.reduce((sum, c) => sum + c.MontoDeuda, 0);
-    this.promedioMesesDeuda = this.morosos.length > 0
-      ? this.morosos.reduce((sum, c) => sum + c.MesesDeuda, 0) / this.morosos.length
-      : 0;
+  get sectores(): string[] {
+    return [...new Set(this.morosos.map(m => m.Sector))].sort();
+  }
+
+  get morososFiltrados(): any[] {
+    const q = this.filtroTexto.trim().toLowerCase();
+    const lista = this.morosos.filter(m =>
+      (!this.filtroSector || m.Sector === this.filtroSector) &&
+      (!q || `${m.NombreCompleto} ${m.Cedula} ${m.Telefono} ${m.Ubicacion}`.toLowerCase().includes(q))
+    );
+    const cmp: Record<Orden, (a: any, b: any) => number> = {
+      mora: (a, b) => b.DiasMora - a.DiasMora,
+      deuda: (a, b) => b.MontoDeuda - a.MontoDeuda,
+      nombre: (a, b) => a.NombreCompleto.localeCompare(b.NombreCompleto),
+      sector: (a, b) => a.Sector.localeCompare(b.Sector) || b.DiasMora - a.DiasMora
+    };
+    return lista.sort(cmp[this.orden]);
+  }
+
+  get totalDeuda(): number {
+    return this.morososFiltrados.reduce((s, c) => s + Number(c.MontoDeuda || 0), 0);
+  }
+
+  get promedioMesesDeuda(): number {
+    const l = this.morososFiltrados;
+    return l.length ? l.reduce((s, c) => s + c.MesesDeuda, 0) / l.length : 0;
+  }
+
+  get paraCorte(): number {
+    // Más de un mes vencido: candidatos a corte de servicio
+    return this.morososFiltrados.filter(m => m.MesesDeuda >= 2).length;
+  }
+
+  nivel(m: any): 'bajo' | 'medio' | 'alto' {
+    return m.MesesDeuda >= 3 ? 'alto' : m.MesesDeuda === 2 ? 'medio' : 'bajo';
+  }
+
+  fechaCorta(iso?: string): string {
+    if (!iso) return '—';
+    const [y, mo, d] = iso.split('-');
+    return `${d}/${mo}/${y}`;
   }
 
   registrarPago(clienteId: number): void {
-    if (!this.tienePermiso) {
-      alert('No tienes permisos para registrar pagos.');
-      return;
-    }
-    // Navega pasando el ID del cliente como queryParam
-    this.router.navigate(['/agregar-pago'], {
-      queryParams: { clienteId: clienteId }
-    });
+    this.router.navigate(['/agregar-pago'], { queryParams: { clienteId } });
   }
 
   downloadMorososExcel(): void {
-    if (!this.tienePermiso) {
-      alert('No tienes permisos para descargar reportes.');
-      return;
-    }
-
+    this.exportando = true;
     this.apiService.exportClientsMorososToExcel(this.mesesDeudaSeleccionado).subscribe({
       next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        const fecha = new Date().toISOString().split('T')[0];
         link.href = url;
-        link.download = `morosos_vozipcompany_${this.mesesDeudaSeleccionado}meses_${fecha}.xlsx`;
-        document.body.appendChild(link);
+        link.download = `morosos_${this.mesesDeudaSeleccionado}meses_${new Date().toISOString().slice(0, 10)}.xlsx`;
         link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
+        URL.revokeObjectURL(url);
+        this.exportando = false;
       },
-      error: (error: any) => {
-        console.error('❌ Error al descargar Excel:', error);
-        alert('Error al generar el archivo Excel de morosos.');
+      error: () => {
+        this.exportando = false;
+        this.errorMessage = 'Error al generar el archivo Excel de morosos.';
       }
     });
+  }
+
+  trackById(_: number, m: any): number {
+    return m.ID;
   }
 }

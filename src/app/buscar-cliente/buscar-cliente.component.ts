@@ -228,7 +228,11 @@ export class BuscarClienteComponent implements OnInit {
       const fecha = new Date(this.clienteEdit.FechaInstalacion);
       this.clienteEdit.FechaInstalacion = fecha.toISOString().split('T')[0];
     }
-    
+    if (!this.clienteEdit.dia_corte && this.clienteEdit.FechaInstalacion) {
+      this.clienteEdit.dia_corte = Number(this.clienteEdit.FechaInstalacion.split('-')[2]);
+    }
+    if (!this.clienteEdit.dias_plazo_pago) this.clienteEdit.dias_plazo_pago = 35;
+
     this.modalEditar = true;
   }
   
@@ -245,7 +249,20 @@ export class BuscarClienteComponent implements OnInit {
     if (!clienteParaActualizar.sector_id) clienteParaActualizar.sector_id = null;
     if (!clienteParaActualizar.EstadoID) clienteParaActualizar.EstadoID = null;
     if (!clienteParaActualizar.TipoServicioID) clienteParaActualizar.TipoServicioID = null;
-    
+
+    const dia = Number(clienteParaActualizar.dia_corte);
+    const plazo = Number(clienteParaActualizar.dias_plazo_pago);
+    if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
+      alert('El día de corte debe estar entre 1 y 31.');
+      return;
+    }
+    if (!Number.isInteger(plazo) || plazo < 1 || plazo > 120) {
+      alert('Los días para pagar deben estar entre 1 y 120.');
+      return;
+    }
+    clienteParaActualizar.dia_corte = dia;
+    clienteParaActualizar.dias_plazo_pago = plazo;
+
     console.log('💾 Actualizando cliente:', clienteParaActualizar);
     
     this.apiService.updateCliente(this.clienteEdit.ID, clienteParaActualizar).subscribe(

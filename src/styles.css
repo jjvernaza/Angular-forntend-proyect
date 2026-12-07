@@ -1,4 +1,94 @@
-/* You can add global styles to this file, and also import other style files */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* =====================================================================
+   Estilos compartidos por todas las pantallas (VozIP Dashboard)
+   ===================================================================== */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  /* Foco visible para quien navega con teclado */
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  /* Montos alineados en columnas */
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  /* ---------- Layout ---------- */
+  .page { @apply p-3 sm:p-6 max-w-7xl mx-auto; }
+  .page-title { @apply text-xl sm:text-2xl lg:text-3xl font-bold text-slate-800; }
+  .page-subtitle { @apply text-sm text-slate-500 mt-1; }
+  .card { @apply bg-white rounded-xl border border-slate-200 shadow-sm; }
+  .card-body { @apply p-4 sm:p-5; }
+  .section-title { @apply text-base sm:text-lg font-semibold text-slate-800; }
+
+  /* ---------- Formularios ---------- */
+  .label { @apply block mb-1 text-sm font-semibold text-slate-700; }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm
+           transition focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15
+           disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed;
+  }
+  .input-error { @apply border-red-400 focus:border-red-500 focus:ring-red-500/15; }
+  .field-error { @apply mt-1 text-xs text-red-600; }
+  .field-hint { @apply mt-1 text-xs text-slate-500; }
+
+  /* ---------- Botones ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+           transition disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap;
+  }
+  .btn-primary { @apply btn bg-blue-600 text-white hover:bg-blue-700; }
+  .btn-secondary { @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50; }
+  .btn-success { @apply btn bg-emerald-600 text-white hover:bg-emerald-700; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .btn-ghost { @apply btn bg-transparent text-slate-600 hover:bg-slate-100 px-2.5; }
+  .btn-sm { @apply px-3 py-1.5 text-xs; }
+
+  /* ---------- Insignias de estado ---------- */
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+  .badge-success { @apply bg-emerald-100 text-emerald-800; }
+  .badge-warning { @apply bg-amber-100 text-amber-800; }
+  .badge-danger { @apply bg-red-100 text-red-700; }
+  .badge-info { @apply bg-indigo-100 text-indigo-700; }
+  .badge-neutral { @apply bg-slate-100 text-slate-600; }
+
+  /* ---------- Alertas ---------- */
+  .alert { @apply flex items-start gap-3 rounded-lg border px-4 py-3 text-sm; }
+  .alert-success { @apply alert border-emerald-300 bg-emerald-50 text-emerald-800; }
+  .alert-error { @apply alert border-red-300 bg-red-50 text-red-700; }
+  .alert-warning { @apply alert border-amber-300 bg-amber-50 text-amber-800; }
+  .alert-info { @apply alert border-indigo-300 bg-indigo-50 text-indigo-800; }
+
+  /* ---------- Indicadores (KPI) ---------- */
+  .kpi { @apply card p-4 flex flex-col gap-1; }
+  .kpi-label { @apply text-xs sm:text-sm text-slate-500; }
+  .kpi-value { @apply text-xl sm:text-2xl font-bold text-slate-900 tabular-nums; }
+
+  /* ---------- Tablas ---------- */
+  .table-wrap { @apply overflow-x-auto rounded-xl border border-slate-200 bg-white; }
+  .table { @apply min-w-full text-sm; }
+  .table thead th {
+    @apply bg-slate-50 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500
+           border-b border-slate-200 whitespace-nowrap;
+  }
+  .table tbody td { @apply px-4 py-3 border-b border-slate-100 text-slate-700 align-top; }
+  .table tbody tr:last-child td { @apply border-b-0; }
+  .table tbody tr:hover td { @apply bg-slate-50; }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop { @apply fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 p-0 sm:p-4; }
+  .modal-panel { @apply w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white p-5 sm:p-6 rounded-t-2xl sm:rounded-xl shadow-xl; }
+
+  /* ---------- Spinner ---------- */
+  .spinner { @apply inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent; }
+}
+
+/* Evita el zoom automático de iOS en campos de texto */
+@media (max-width: 480px) {
+  .input { font-size: 16px; }
+}

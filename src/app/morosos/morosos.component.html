@@ -1,200 +1,148 @@
-<div class="p-3 sm:p-6">
+<div class="page space-y-5">
 
-  <!-- Acceso Denegado -->
-  <div *ngIf="!tienePermiso"
-       class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-    <p class="font-bold">Acceso Denegado</p>
-    <p class="text-sm">No tienes permisos para acceder a este módulo.</p>
-    <button routerLink="/dashboard"
-            class="mt-2 bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 w-full sm:w-auto">
-      Volver al Dashboard
-    </button>
+  <div *ngIf="!tienePermiso" class="alert-error">
+    <i class="fas fa-lock mt-0.5"></i>
+    <div>
+      <p class="font-semibold">Acceso denegado</p>
+      <p>No tienes permisos para acceder a este módulo.</p>
+      <button routerLink="/dashboard" class="btn-secondary btn-sm mt-2">Volver al dashboard</button>
+    </div>
   </div>
 
-  <div *ngIf="tienePermiso">
-
-    <!-- Header -->
-    <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold mb-6 text-gray-800">
-      Clientes Morosos
-    </h1>
+  <ng-container *ngIf="tienePermiso">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <h1 class="page-title">Clientes morosos</h1>
+        <p class="page-subtitle">Clientes activos con meses cuyo plazo de pago (35 días desde el día de corte) ya venció. No incluye convenios.</p>
+      </div>
+      <button *ngIf="puedeExportar && morosos.length" type="button" class="btn-success" (click)="downloadMorososExcel()" [disabled]="exportando">
+        <span *ngIf="exportando" class="spinner"></span><i *ngIf="!exportando" class="fas fa-file-excel"></i>
+        Exportar a Excel
+      </button>
+    </div>
 
     <!-- Filtros -->
-    <div class="bg-white p-3 sm:p-4 rounded-lg shadow-sm mb-6">
-      <div class="flex flex-col sm:flex-row sm:items-end gap-3">
-
-        <div class="w-full sm:w-auto">
-          <label for="mesesDeuda" class="block text-sm font-medium text-gray-700 mb-1">
-            Filtrar por meses de deuda:
-          </label>
-          <select
-            id="mesesDeuda"
-            class="w-full sm:w-auto border border-gray-300 px-3 py-2 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            [(ngModel)]="mesesDeudaSeleccionado"
-            (change)="cargarMorosos()"
-            [disabled]="!tienePermiso">
-            <option *ngFor="let mes of [1, 2, 3, 4, 5, 6, 12]" [value]="mes">
-              {{ mes }} mes{{ mes > 1 ? 'es' : '' }} o más
-            </option>
-          </select>
-        </div>
-
-        <div *ngIf="morosos.length > 0 && tienePermiso" class="sm:ml-auto">
-          <button
-            (click)="downloadMorososExcel()"
-            class="w-full sm:w-auto bg-green-600 text-white px-4 py-2 rounded-md flex items-center justify-center gap-2 hover:bg-green-700 transition-colors text-sm"
-            [disabled]="!tienePermiso">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
-            </svg>
-            Exportar a Excel
-          </button>
-        </div>
-
+    <div class="card card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div>
+        <label class="label" for="meses">Meses vencidos</label>
+        <select id="meses" class="input" [(ngModel)]="mesesDeudaSeleccionado" (ngModelChange)="cargarMorosos()">
+          <option *ngFor="let m of opcionesMeses" [ngValue]="m">{{ m }} mes{{ m > 1 ? 'es' : '' }} o más</option>
+        </select>
+      </div>
+      <div>
+        <label class="label" for="sector">Sector</label>
+        <select id="sector" class="input" [(ngModel)]="filtroSector">
+          <option value="">Todos</option>
+          <option *ngFor="let s of sectores" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="label" for="orden">Ordenar por</label>
+        <select id="orden" class="input" [(ngModel)]="orden">
+          <option value="mora">Más días de mora</option>
+          <option value="deuda">Mayor deuda</option>
+          <option value="nombre">Nombre</option>
+          <option value="sector">Sector</option>
+        </select>
+      </div>
+      <div>
+        <label class="label" for="filtro">Buscar</label>
+        <input id="filtro" type="search" class="input" placeholder="Nombre, cédula, teléfono…" [(ngModel)]="filtroTexto">
       </div>
     </div>
 
-    <!-- Indicadores resumen -->
-    <div *ngIf="morosos.length > 0 && tienePermiso"
-         class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
-      <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-500">
-        <p class="text-xs sm:text-sm text-gray-500">Total Clientes Morosos</p>
-        <p class="text-xl sm:text-2xl font-bold text-gray-900 mt-1">{{ morosos.length }}</p>
+    <div *ngIf="errorMessage" class="alert-error" role="alert"><i class="fas fa-times-circle mt-0.5"></i>{{ errorMessage }}</div>
+
+    <!-- KPIs -->
+    <div *ngIf="morosos.length" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="kpi border-l-4 border-l-red-500">
+        <span class="kpi-label">Clientes morosos</span>
+        <span class="kpi-value">{{ morososFiltrados.length }}</span>
       </div>
-      <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-orange-500">
-        <p class="text-xs sm:text-sm text-gray-500">Monto Total Adeudado</p>
-        <p class="text-xl sm:text-2xl font-bold text-gray-900 mt-1">{{ totalDeuda | currency }}</p>
+      <div class="kpi border-l-4 border-l-orange-500">
+        <span class="kpi-label">Deuda vencida</span>
+        <span class="kpi-value">{{ totalDeuda | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
       </div>
-      <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
-        <p class="text-xs sm:text-sm text-gray-500">Promedio Meses de Retraso</p>
-        <p class="text-xl sm:text-2xl font-bold text-gray-900 mt-1">{{ promedioMesesDeuda.toFixed(1) }}</p>
+      <div class="kpi border-l-4 border-l-amber-400">
+        <span class="kpi-label">Promedio meses vencidos</span>
+        <span class="kpi-value">{{ promedioMesesDeuda | number:'1.1-1' }}</span>
+      </div>
+      <div class="kpi border-l-4 border-l-slate-700">
+        <span class="kpi-label">Para corte (2+ meses)</span>
+        <span class="kpi-value">{{ paraCorte }}</span>
       </div>
     </div>
 
-    <!-- Loading -->
-    <div *ngIf="isLoading" class="flex justify-center items-center py-8">
-      <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-    </div>
+    <div *ngIf="isLoading" class="flex justify-center py-10 text-blue-600"><span class="spinner h-8 w-8"></span></div>
 
-    <!-- Tabla + Cards -->
-    <div *ngIf="!isLoading && tienePermiso" class="bg-white rounded-lg shadow-sm overflow-hidden">
+    <div *ngIf="!isLoading" class="card overflow-hidden">
+      <div *ngIf="!morososFiltrados.length" class="p-10 text-center">
+        <i class="fas fa-check-circle text-emerald-400 text-4xl mb-3 block"></i>
+        <p class="text-slate-600">No hay clientes morosos con el filtro seleccionado.</p>
+      </div>
 
-      <ng-container *ngIf="morosos.length > 0">
+      <!-- Tabla (lg+) -->
+      <div *ngIf="morososFiltrados.length" class="hidden lg:block overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Cliente</th><th>Sector</th><th>Último pago</th><th>Meses adeudados</th>
+              <th>Venció el</th><th class="text-right">Mora</th><th class="text-right">Deuda</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of morososFiltrados; trackBy: trackById">
+              <td>
+                <p class="font-medium text-slate-900">{{ m.NombreCompleto }}</p>
+                <p class="text-xs text-slate-500">CC {{ m.Cedula }} · {{ m.Telefono }}</p>
+              </td>
+              <td>
+                <p>{{ m.Sector }}</p>
+                <p class="text-xs text-slate-500">Corte día {{ m.DiaCorte }}</p>
+              </td>
+              <td class="whitespace-nowrap">{{ m.UltimoMesPagado }}</td>
+              <td class="max-w-[16rem]">
+                <span class="badge mr-1"
+                      [ngClass]="{ 'badge-warning': nivel(m) === 'bajo', 'badge-danger': nivel(m) !== 'bajo' }">
+                  {{ m.MesesDeuda }}
+                </span>
+                <span class="text-xs text-slate-500">{{ m.MesesAdeudados.slice(0, 3).join(', ') }}{{ m.MesesAdeudados.length > 3 ? '…' : '' }}</span>
+              </td>
+              <td class="whitespace-nowrap">{{ fechaCorta(m.FechaLimiteVencida) }}</td>
+              <td class="text-right tabular-nums whitespace-nowrap"
+                  [ngClass]="{ 'text-amber-700': nivel(m) === 'bajo', 'text-orange-700': nivel(m) === 'medio', 'text-red-700 font-semibold': nivel(m) === 'alto' }">
+                {{ m.DiasMora }} días
+              </td>
+              <td class="text-right tabular-nums font-semibold whitespace-nowrap">{{ m.MontoDeuda | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
+              <td class="text-right">
+                <button *ngIf="puedeRegistrarPago" type="button" class="btn-primary btn-sm" (click)="registrarPago(m.ID)">Registrar pago</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <!-- TABLA: md en adelante -->
-        <div class="hidden md:block overflow-x-auto">
-          <table class="min-w-full">
-            <thead class="bg-gray-100">
-              <tr>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Teléfono</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ubicación</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Instalación</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Meses</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Deuda</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Servicio</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Acciones</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-              <tr *ngFor="let moroso of morosos" class="hover:bg-gray-50 transition-colors">
-                <td class="px-4 py-3 text-sm text-gray-600">{{ moroso.ID }}</td>
-                <td class="px-4 py-3">
-                  <div class="text-sm font-medium text-gray-900">{{ moroso.Nombre }}</div>
-                  <div class="text-xs text-gray-500" *ngIf="moroso.Apellido">{{ moroso.Apellido }}</div>
-                </td>
-                <td class="px-4 py-3 text-sm text-gray-600">{{ moroso.Telefono }}</td>
-                <td class="px-4 py-3 text-sm text-gray-600">{{ moroso.Ubicacion }}</td>
-                <td class="px-4 py-3 text-sm text-gray-600">
-                  {{ moroso.FechaInstalacion | date:'yyyy-MM-dd' }}
-                </td>
-                <td class="px-4 py-3 text-sm font-bold"
-                    [ngClass]="{
-                      'text-yellow-600': moroso.MesesDeuda <= 2,
-                      'text-orange-600': moroso.MesesDeuda > 2 && moroso.MesesDeuda <= 4,
-                      'text-red-600': moroso.MesesDeuda > 4
-                    }">
-                  {{ moroso.MesesDeuda }}
-                </td>
-                <td class="px-4 py-3 text-sm font-semibold text-gray-900">
-                  {{ moroso.MontoDeuda | currency }}
-                </td>
-                <td class="px-4 py-3 text-sm text-gray-600">{{ moroso.TipoServicio }}</td>
-                <td class="px-4 py-3">
-                  <button
-                    (click)="registrarPago(moroso.ID)"
-                    class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-medium transition-colors"
-                    [disabled]="!tienePermiso"
-                    title="Ir a registrar pago">
-                    Registrar Pago
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- CARDS: solo móvil -->
-        <div class="md:hidden divide-y divide-gray-200">
-          <div *ngFor="let moroso of morosos"
-               class="p-4 hover:bg-gray-50 transition-colors">
-
-            <!-- Cabecera card -->
-            <div class="flex items-start justify-between mb-3">
-              <div>
-                <p class="font-semibold text-gray-900 text-sm">
-                  {{ moroso.Nombre }} {{ moroso.Apellido }}
-                </p>
-                <p class="text-xs text-gray-500">ID: {{ moroso.ID }}</p>
-              </div>
-              <!-- Badge meses deuda -->
-              <span class="text-xs font-bold px-2 py-1 rounded-full flex-shrink-0"
-                    [ngClass]="{
-                      'bg-yellow-100 text-yellow-700': moroso.MesesDeuda <= 2,
-                      'bg-orange-100 text-orange-700': moroso.MesesDeuda > 2 && moroso.MesesDeuda <= 4,
-                      'bg-red-100 text-red-700': moroso.MesesDeuda > 4
-                    }">
-                {{ moroso.MesesDeuda }} mes{{ moroso.MesesDeuda > 1 ? 'es' : '' }}
-              </span>
+      <!-- Tarjetas (móvil / tablet) -->
+      <ul *ngIf="morososFiltrados.length" class="lg:hidden divide-y divide-slate-100">
+        <li *ngFor="let m of morososFiltrados; trackBy: trackById" class="p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-900 truncate">{{ m.NombreCompleto }}</p>
+              <p class="text-xs text-slate-500">{{ m.Sector }} · {{ m.Telefono }}</p>
             </div>
-
-            <!-- Datos -->
-            <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-600 mb-3">
-              <div><span class="font-semibold text-gray-700">Teléfono:</span> {{ moroso.Telefono }}</div>
-              <div><span class="font-semibold text-gray-700">Servicio:</span> {{ moroso.TipoServicio }}</div>
-              <div><span class="font-semibold text-gray-700">Instalación:</span> {{ moroso.FechaInstalacion | date:'yyyy-MM-dd' }}</div>
-              <div>
-                <span class="font-semibold text-gray-700">Deuda:</span>
-                <span class="font-bold text-red-600 ml-1">{{ moroso.MontoDeuda | currency }}</span>
-              </div>
-              <div class="col-span-2">
-                <span class="font-semibold text-gray-700">Ubicación:</span> {{ moroso.Ubicacion }}
-              </div>
-            </div>
-
-            <!-- Acción -->
-            <div class="pt-2 border-t border-gray-100">
-              <button
-                (click)="registrarPago(moroso.ID)"
-                class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded text-xs font-medium transition-colors"
-                [disabled]="!tienePermiso">
-                Registrar Pago
-              </button>
-            </div>
-
+            <span class="badge flex-shrink-0" [ngClass]="nivel(m) === 'bajo' ? 'badge-warning' : 'badge-danger'">
+              {{ m.MesesDeuda }} mes{{ m.MesesDeuda > 1 ? 'es' : '' }} · {{ m.DiasMora }} días
+            </span>
           </div>
-        </div>
-
-      </ng-container>
-
-      <!-- Sin resultados -->
-      <div *ngIf="morosos.length === 0" class="p-8 text-center">
-        <i class="fas fa-check-circle text-green-400 text-4xl mb-3 block"></i>
-        <p class="text-gray-600 text-base sm:text-lg">
-          No hay clientes morosos para el filtro seleccionado.
-        </p>
-      </div>
-
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <dt class="text-slate-500">Último pago</dt><dd class="text-right">{{ m.UltimoMesPagado }}</dd>
+            <dt class="text-slate-500">Venció el</dt><dd class="text-right">{{ fechaCorta(m.FechaLimiteVencida) }}</dd>
+            <dt class="text-slate-500">Adeuda</dt><dd class="text-right">{{ m.MesesAdeudados.join(', ') }}</dd>
+            <dt class="text-slate-500">Deuda</dt><dd class="text-right font-bold text-red-700">{{ m.MontoDeuda | currency:'COP':'symbol-narrow':'1.0-0' }}</dd>
+          </dl>
+          <button *ngIf="puedeRegistrarPago" type="button" class="btn-primary w-full" (click)="registrarPago(m.ID)">Registrar pago</button>
+        </li>
+      </ul>
     </div>
-  </div>
+  </ng-container>
 </div>

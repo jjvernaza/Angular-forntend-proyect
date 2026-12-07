@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -6,8 +7,8 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class PermisoService {
-  private apiUrl = 'http://api.ictlatam.com/api/permisos';
-  private usuarioPermisoUrl = 'http://api.ictlatam.com/api/usuario-permisos';
+  private apiUrl = `${environment.apiUrl}/permisos`;
+  private usuarioPermisoUrl = `${environment.apiUrl}/usuario-permisos`;
 
   constructor(private http: HttpClient) { }
 

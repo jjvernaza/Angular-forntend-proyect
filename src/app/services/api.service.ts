@@ -1,13 +1,44 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
+export interface PeriodoCobro {
+  ano: number;
+  mes: number;
+  nombre: string;
+  fechaInicio: string;
+  fechaLimite: string;
+  vencido: boolean;
+  diasVencido: number;
+  diasRestantes: number;
+  valor: number;
+}
+
+export interface EstadoCuenta {
+  clienteId: number;
+  estado: string | null;
+  generaCobro: boolean;
+  exentoPago: boolean;
+  diaCorte: number;
+  plazo: number;
+  tarifa: number;
+  ultimoPeriodoPagado: { ano: number; mes: number; nombre: string } | null;
+  periodosVencidos: PeriodoCobro[];
+  periodoEnCurso: PeriodoCobro | null;
+  proximoPeriodo: PeriodoCobro | null;
+  mesesDeuda: number;
+  montoDeuda: number;
+  diasMora: number;
+  estadoCobro: 'AL_DIA' | 'PENDIENTE' | 'VENCIDO' | 'SIN_DATOS';
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class ApiService {
-  private baseUrl = 'http://api.ictlatam.com/api/clientes';
+  private baseUrl = `${environment.apiUrl}/clientes`;
   
   constructor(private http: HttpClient) {}
   
@@ -52,6 +83,20 @@ private getHeaders(): HttpHeaders {
       .pipe(catchError(this.handleError));
   }
   
+  /** Búsqueda en el servidor por nombre, apellido, cédula o teléfono (máx. 50) */
+  buscarClientes(termino: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/search`, {
+      headers: this.getHeaders(),
+      params: { nombre: termino }
+    }).pipe(catchError(this.handleError));
+  }
+
+  /** Meses vencidos, mes en curso y fecha límite de pago del cliente */
+  getEstadoCuenta(clienteId: number): Observable<EstadoCuenta> {
+    return this.http.get<EstadoCuenta>(`${this.baseUrl}/${clienteId}/estado-cuenta`, { headers: this.getHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
   getMorosos(): Observable<any> {
     return this.http.get(`${this.baseUrl}/morosos`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
@@ -66,72 +111,72 @@ private getHeaders(): HttpHeaders {
   
 
 getTiposServicio(): Observable<any[]> {
-  return this.http.get<any[]>('http://api.ictlatam.com/api/servicios/tipos', { headers: this.getHeaders() })
+  return this.http.get<any[]>(`${environment.apiUrl}/servicios/tipos`, { headers: this.getHeaders() })
     .pipe(catchError(this.handleError));
 }
 
 createTipoServicio(tipoServicio: any): Observable<any> {
-  return this.http.post('http://api.ictlatam.com/api/servicios/tipos/create', tipoServicio, { headers: this.getHeaders() })
+  return this.http.post(`${environment.apiUrl}/servicios/tipos/create`, tipoServicio, { headers: this.getHeaders() })
     .pipe(catchError(this.handleError));
 }
 
 updateTipoServicio(id: number, tipoServicio: any): Observable<any> {
-  return this.http.put(`http://api.ictlatam.com/api/servicios/tipos/update/${id}`, tipoServicio, { headers: this.getHeaders() })
+  return this.http.put(`${environment.apiUrl}/servicios/tipos/update/${id}`, tipoServicio, { headers: this.getHeaders() })
     .pipe(catchError(this.handleError));
 }
 
 deleteTipoServicio(id: number): Observable<any> {
-  return this.http.delete(`http://api.ictlatam.com/api/servicios/tipos/delete/${id}`, { headers: this.getHeaders() })
+  return this.http.delete(`${environment.apiUrl}/servicios/tipos/delete/${id}`, { headers: this.getHeaders() })
     .pipe(catchError(this.handleError));
 }
   
   // ===== ESTADOS =====
   
   getEstados(): Observable<any[]> {
-    return this.http.get<any[]>('http://api.ictlatam.com/api/estados/all', { headers: this.getHeaders() })
+    return this.http.get<any[]>(`${environment.apiUrl}/estados/all`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   createEstado(estado: any): Observable<any> {
-    return this.http.post('http://api.ictlatam.com/api/estados/create', estado, { headers: this.getHeaders() })
+    return this.http.post(`${environment.apiUrl}/estados/create`, estado, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   updateEstado(id: number, estado: any): Observable<any> {
-    return this.http.put(`http://api.ictlatam.com/api/estados/update/${id}`, estado, { headers: this.getHeaders() })
+    return this.http.put(`${environment.apiUrl}/estados/update/${id}`, estado, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   deleteEstado(id: number): Observable<any> {
-    return this.http.delete(`http://api.ictlatam.com/api/estados/delete/${id}`, { headers: this.getHeaders() })
+    return this.http.delete(`${environment.apiUrl}/estados/delete/${id}`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   // ===== PLANES =====
 
   getPlanes(): Observable<any[]> {
-    return this.http.get<any[]>('http://api.ictlatam.com/api/planes/all', { headers: this.getHeaders() })
+    return this.http.get<any[]>(`${environment.apiUrl}/planes/all`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   // ===== SECTORES =====
 
   getSectores(): Observable<any[]> {
-    return this.http.get<any[]>('http://api.ictlatam.com/api/sectores/all', { headers: this.getHeaders() })
+    return this.http.get<any[]>(`${environment.apiUrl}/sectores/all`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   // ===== TARIFAS =====
 
   getTarifas(): Observable<any[]> {
-    return this.http.get<any[]>('http://api.ictlatam.com/api/tarifas/all', { headers: this.getHeaders() })
+    return this.http.get<any[]>(`${environment.apiUrl}/tarifas/all`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
   
   // ===== PAGOS =====
   
   getPagosCliente(clienteID: number, ano?: number): Observable<any> {
-    let url = `http://api.ictlatam.com/api/pagos/cliente/${clienteID}`;
+    let url = `${environment.apiUrl}/pagos/cliente/${clienteID}`;
     if (ano) {
       url += `?ano=${ano}`;
     }
@@ -140,47 +185,47 @@ deleteTipoServicio(id: number): Observable<any> {
   }
   
   addPago(pago: any): Observable<any> {
-    return this.http.post(`http://api.ictlatam.com/api/pagos/add`, pago, { headers: this.getHeaders() })
+    return this.http.post(`${environment.apiUrl}/pagos/add`, pago, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   // ✅ NUEVO: Actualizar pago
   updatePago(id: number, pago: any): Observable<any> {
-    return this.http.put(`http://api.ictlatam.com/api/pagos/update/${id}`, pago, { headers: this.getHeaders() })
+    return this.http.put(`${environment.apiUrl}/pagos/update/${id}`, pago, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   // ✅ NUEVO: Eliminar pago
   deletePago(id: number): Observable<any> {
-    return this.http.delete(`http://api.ictlatam.com/api/pagos/delete/${id}`, { headers: this.getHeaders() })
+    return this.http.delete(`${environment.apiUrl}/pagos/delete/${id}`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
   
   getMetodosPago(): Observable<any> {
-    return this.http.get(`http://api.ictlatam.com/api/metodos-pago/all`, { headers: this.getHeaders() })
+    return this.http.get(`${environment.apiUrl}/metodos-pago/all`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
   
   // ===== ESTADÍSTICAS Y DASHBOARD =====
   
   getDashboardStats(): Observable<any> {
-    return this.http.get(`http://api.ictlatam.com/api/servicios/dashboard`, { headers: this.getHeaders() })
+    return this.http.get(`${environment.apiUrl}/servicios/dashboard`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
   
   getMonthlyIncome(year: number): Observable<any[]> {
-    return this.http.get<any[]>(`http://api.ictlatam.com/api/pagos/ingresos-mensuales?anio=${year}`, { headers: this.getHeaders() })
+    return this.http.get<any[]>(`${environment.apiUrl}/pagos/ingresos-mensuales?anio=${year}`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
   // ✅ NUEVO: Obtener ingresos esperados por mes
   getIngresosEsperados(year: number): Observable<any[]> {
-    return this.http.get<any[]>(`http://api.ictlatam.com/api/pagos/ingresos-esperados?anio=${year}`, { headers: this.getHeaders() })
+    return this.http.get<any[]>(`${environment.apiUrl}/pagos/ingresos-esperados?anio=${year}`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
   
   getTarifaByClienteId(clienteId: number): Observable<any> {
-    return this.http.get<any>(`http://api.ictlatam.com/api/tarifas/cliente/${clienteId}`, { headers: this.getHeaders() })
+    return this.http.get<any>(`${environment.apiUrl}/tarifas/cliente/${clienteId}`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 
@@ -201,7 +246,7 @@ deleteTipoServicio(id: number): Observable<any> {
   // ===== REPORTES =====
 
   exportClientesPagosExcel(ano: number): Observable<Blob> {
-    return this.http.get(`http://api.ictlatam.com/api/pagos/reporte-clientes-pagos?ano=${ano}`, {
+    return this.http.get(`${environment.apiUrl}/pagos/reporte-clientes-pagos?ano=${ano}`, {
       headers: this.getHeaders(),
       responseType: 'blob'
     }).pipe(catchError(this.handleError));

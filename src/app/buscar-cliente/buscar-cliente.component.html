@@ -276,6 +276,21 @@
         </div>
       </div>
 
+      <!-- Ciclo de cobro -->
+      <div class="grid grid-cols-2 gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
+        <div>
+          <label class="block font-semibold mb-1 text-sm" for="editDiaCorte">Día de corte</label>
+          <input id="editDiaCorte" type="number" min="1" max="31" [(ngModel)]="clienteEdit.dia_corte" class="input-field">
+        </div>
+        <div>
+          <label class="block font-semibold mb-1 text-sm" for="editPlazo">Días para pagar</label>
+          <input id="editPlazo" type="number" min="1" max="120" [(ngModel)]="clienteEdit.dias_plazo_pago" class="input-field">
+        </div>
+        <p class="col-span-2 text-xs text-blue-800">
+          Cada mes inicia el día de corte; si no paga dentro de los días de plazo, el cliente pasa a morosos.
+        </p>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block font-semibold mb-1 text-sm">Tipo de Servicio</label>

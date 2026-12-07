@@ -2,25 +2,11 @@
 import { Routes } from '@angular/router';
 
 // ✅ Importaciones de componentes existentes
-import { DashboardComponent } from './dashboard/dashboard.component';
 import { LoginComponent } from './login/login.component';
-import { CrearUsuarioComponent } from './crear-usuario/crear-usuario.component';
-import { BuscarClienteComponent } from './buscar-cliente/buscar-cliente.component';
-import { AgregarClienteComponent } from './agregar-cliente/agregar-cliente.component';
-import { MorososComponent } from './morosos/morosos.component';
-import { AgregarPagoComponent } from './agregar-pago/agregar-pago.component';
 
 // ✅ Importaciones de componentes de administración
-import { PlanesComponent } from './planes/planes.component';
-import { SectoresComponent } from './sectores/sectores.component';
-import { TarifasComponent } from './tarifas/tarifas.component';
-import { PermisosComponent } from './permisos/permisos.component';
-import { AdministrarUsuariosComponent } from './administrar-usuarios/administrar-usuarios.component';
-import { BitacoraComponent } from './bitacora/bitacora.component';
 
 // ✅ Importaciones de los componentes adicionales
-import { TiposServicioComponent } from './tipos-servicio/tipos-servicio.component';
-import { EstadosComponent } from './estados/estados.component';
 
 // ✅ Importaciones de Guards
 import { AuthGuard } from './auth.guard';
@@ -51,7 +37,7 @@ export const routes: Routes = [
   // Dashboard - Requiere autenticación y permiso
   { 
     path: 'dashboard', 
-    component: DashboardComponent, 
+    loadComponent: () => import('./dashboard/dashboard.component').then(m => m.DashboardComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['dashboard.ver'] }
   },
@@ -61,13 +47,13 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'administrar-usuarios', 
-    component: AdministrarUsuariosComponent, 
+    loadComponent: () => import('./administrar-usuarios/administrar-usuarios.component').then(m => m.AdministrarUsuariosComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['usuarios.leer'] }
   },
   { 
     path: 'crear-usuario', 
-    component: CrearUsuarioComponent, 
+    loadComponent: () => import('./crear-usuario/crear-usuario.component').then(m => m.CrearUsuarioComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['usuarios.crear'] }
   },
@@ -77,13 +63,13 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'buscar-cliente', 
-    component: BuscarClienteComponent, 
+    loadComponent: () => import('./buscar-cliente/buscar-cliente.component').then(m => m.BuscarClienteComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['clientes.leer', 'clientes.buscar_avanzado'] }
   },
   { 
     path: 'agregar-cliente', 
-    component: AgregarClienteComponent, 
+    loadComponent: () => import('./agregar-cliente/agregar-cliente.component').then(m => m.AgregarClienteComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['clientes.crear'] }
   },
@@ -93,7 +79,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'morosos', 
-    component: MorososComponent, 
+    loadComponent: () => import('./morosos/morosos.component').then(m => m.MorososComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['morosos.ver', 'morosos.filtrar', 'morosos.exportar', 'morosos.gestionar'] }
   },
@@ -103,7 +89,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'agregar-pago', 
-    component: AgregarPagoComponent, 
+    loadComponent: () => import('./agregar-pago/agregar-pago.component').then(m => m.AgregarPagoComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['pagos.crear', 'pagos.leer'] }
   },
@@ -113,7 +99,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'planes', 
-    component: PlanesComponent, 
+    loadComponent: () => import('./planes/planes.component').then(m => m.PlanesComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['planes.leer'] }
   },
@@ -123,7 +109,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'sectores', 
-    component: SectoresComponent, 
+    loadComponent: () => import('./sectores/sectores.component').then(m => m.SectoresComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['sectores.leer'] }
   },
@@ -133,7 +119,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'tarifas', 
-    component: TarifasComponent, 
+    loadComponent: () => import('./tarifas/tarifas.component').then(m => m.TarifasComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['tarifas.leer'] }
   },
@@ -143,7 +129,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'permisos', 
-    component: PermisosComponent, 
+    loadComponent: () => import('./permisos/permisos.component').then(m => m.PermisosComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['usuarios.asignar_permisos'] }
   },
@@ -153,7 +139,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'tipos-servicio', 
-    component: TiposServicioComponent, 
+    loadComponent: () => import('./tipos-servicio/tipos-servicio.component').then(m => m.TiposServicioComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['servicios.leer'] }
   },
@@ -163,7 +149,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'estados', 
-    component: EstadosComponent, 
+    loadComponent: () => import('./estados/estados.component').then(m => m.EstadosComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['estados.leer'] }
   },
@@ -173,7 +159,7 @@ export const routes: Routes = [
   // ============================================
   { 
     path: 'bitacora', 
-    component: BitacoraComponent, 
+    loadComponent: () => import('./bitacora/bitacora.component').then(m => m.BitacoraComponent), 
     canActivate: [AuthGuard, PermissionGuard],
     data: { permissions: ['bitacora.leer'] }
   },

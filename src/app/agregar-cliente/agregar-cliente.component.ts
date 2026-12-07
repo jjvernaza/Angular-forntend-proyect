@@ -30,6 +30,7 @@ export class AgregarClienteComponent implements OnInit {
   
   // ✅ Variable para verificar permisos
   tienePermiso: boolean = false;
+  readonly hoy = new Date().toISOString().slice(0, 10);
 
   constructor(
     private fb: FormBuilder, 
@@ -66,11 +67,21 @@ export class AgregarClienteComponent implements OnInit {
       EstadoID: [null, Validators.required],
       tarifa_id: [null, Validators.required],
       sector_id: [null, Validators.required],
-      IPAddress: ['', [Validators.required, Validators.pattern(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/)]],
-      Telefono: ['', Validators.required],
+      IPAddress: ['', [Validators.required, Validators.pattern(/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/)]],
+      Telefono: ['', [Validators.required, Validators.pattern(/^[0-9+\s()-]{7,20}$/)]],
       Ubicacion: ['', Validators.required],
-      Cedula: ['', Validators.required],
-      TipoServicioID: [null, Validators.required]
+      Cedula: ['', [Validators.required, Validators.pattern(/^[0-9A-Za-z.-]{4,20}$/)]],
+      TipoServicioID: [null, Validators.required],
+      // Ciclo de cobro: el periodo de cada mes inicia el día de corte y se paga en máx. 35 días
+      dia_corte: [null, [Validators.required, Validators.min(1), Validators.max(31)]],
+      dias_plazo_pago: [35, [Validators.required, Validators.min(1), Validators.max(120)]]
+    });
+
+    // El día de corte se propone automáticamente con el día de instalación
+    this.clienteForm.get('FechaInstalacion')?.valueChanges.subscribe((fecha: string) => {
+      const dia = Number(String(fecha || '').split('-')[2]);
+      const control = this.clienteForm.get('dia_corte');
+      if (dia && control && !control.dirty) control.setValue(dia);
     });
 
     // Cargar datos desde la BD
@@ -138,7 +149,9 @@ export class AgregarClienteComponent implements OnInit {
         TipoServicioID: parseInt(this.clienteForm.value.TipoServicioID, 10),
         plan_mb_id: parseInt(this.clienteForm.value.plan_mb_id, 10),
         sector_id: parseInt(this.clienteForm.value.sector_id, 10),
-        tarifa_id: parseInt(this.clienteForm.value.tarifa_id, 10)
+        tarifa_id: parseInt(this.clienteForm.value.tarifa_id, 10),
+        dia_corte: parseInt(this.clienteForm.value.dia_corte, 10),
+        dias_plazo_pago: parseInt(this.clienteForm.value.dias_plazo_pago, 10)
       };
 
       console.log('📝 Enviando cliente:', clienteData);
@@ -149,7 +162,7 @@ export class AgregarClienteComponent implements OnInit {
           this.mensaje = 'Cliente agregado correctamente';
           this.tipoMensaje = 'success';
           this.mostrarModal = true;
-          this.clienteForm.reset(); 
+          this.clienteForm.reset({ dias_plazo_pago: 35 });
           this.isSubmitting = false;
         },
         error => {

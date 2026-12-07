@@ -71,11 +71,33 @@
         <input type="date"
                formControlName="FechaInstalacion"
                class="input"
-               [disabled]="!tienePermiso">
+               [max]="hoy">
         <div *ngIf="clienteForm.get('FechaInstalacion')?.invalid && clienteForm.get('FechaInstalacion')?.touched"
              class="text-red-500 text-sm mt-1">
           Fecha de instalación es obligatoria
         </div>
+      </div>
+
+      <!-- Ciclo de cobro -->
+      <div class="sm:col-span-2 rounded-lg border border-blue-100 bg-blue-50/60 p-3 sm:p-4">
+        <p class="text-sm font-semibold text-blue-900 mb-3"><i class="fas fa-calendar-check mr-1"></i> Ciclo de cobro</p>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="label" for="diaCorte">Día de corte</label>
+            <input id="diaCorte" type="number" min="1" max="31" formControlName="dia_corte" class="input">
+            <p class="field-hint">Por defecto, el día de instalación.</p>
+            <p *ngIf="clienteForm.get('dia_corte')?.invalid && clienteForm.get('dia_corte')?.touched" class="field-error">Entre 1 y 31</p>
+          </div>
+          <div>
+            <label class="label" for="plazo">Días para pagar</label>
+            <input id="plazo" type="number" min="1" max="120" formControlName="dias_plazo_pago" class="input">
+            <p class="field-hint">Después de este plazo el mes queda vencido.</p>
+            <p *ngIf="clienteForm.get('dias_plazo_pago')?.invalid && clienteForm.get('dias_plazo_pago')?.touched" class="field-error">Entre 1 y 120</p>
+          </div>
+        </div>
+        <p *ngIf="clienteForm.value.dia_corte" class="text-xs text-blue-800 mt-2">
+          Cada mes inicia el día {{ clienteForm.value.dia_corte }} y debe pagarse a más tardar el día {{ clienteForm.value.dias_plazo_pago || 35 }} contado desde esa fecha.
+        </p>
       </div>
 
       <!-- Estado -->
@@ -103,7 +125,7 @@
                 [disabled]="!tienePermiso">
           <option [ngValue]="null">Seleccione una tarifa</option>
           <option *ngFor="let tarifa of tarifas" [value]="tarifa.id">
-            {{ tarifa.valor }}
+            {{ tarifa.valor | currency:'COP':'symbol-narrow':'1.0-0' }}
           </option>
         </select>
         <div *ngIf="clienteForm.get('tarifa_id')?.invalid && clienteForm.get('tarifa_id')?.touched"
@@ -138,7 +160,7 @@
                [disabled]="!tienePermiso">
         <div *ngIf="clienteForm.get('IPAddress')?.invalid && clienteForm.get('IPAddress')?.touched"
              class="text-red-500 text-sm mt-1">
-          Dirección IP es obligatoria
+          Ingresa una IP válida (ej. 192.168.1.20)
         </div>
       </div>
 
@@ -151,7 +173,7 @@
                [disabled]="!tienePermiso">
         <div *ngIf="clienteForm.get('Telefono')?.invalid && clienteForm.get('Telefono')?.touched"
              class="text-red-500 text-sm mt-1">
-          Teléfono es obligatorio
+          Teléfono obligatorio (7 a 20 dígitos)
         </div>
       </div>
 

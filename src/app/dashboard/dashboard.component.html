@@ -50,7 +50,7 @@
             <p class="text-xs text-gray-500 mt-1" *ngIf="dashboardStats?.clientes?.total > 0">
               {{ ((dashboardStats.clientes.activos / dashboardStats.clientes.total) * 100).toFixed(1) }}% del total
             </p>
-            <p class="text-xs text-green-600 font-medium mt-0.5">Activo + Convenio</p>
+            <p class="text-xs text-green-600 font-medium mt-0.5">Activo + Convenio (convenio no paga)</p>
           </div>
           <div class="bg-green-100 p-3 sm:p-4 rounded-full flex-shrink-0">
             <svg class="w-6 h-6 sm:w-8 sm:h-8 text-green-600" fill="currentColor" viewBox="0 0 20 20">
@@ -99,9 +99,19 @@
       </div>
     </div>
 
-    <!-- Tarjeta Clientes Retirados -->
+    <!-- Cartera: morosos y deuda vencida (plazo de 35 días superado) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
-      <div class="sm:col-start-1 lg:col-start-2">
+      <a routerLink="/morosos" class="block bg-white rounded-xl shadow-lg p-4 sm:p-6 border-l-4 border-rose-600 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+        <h3 class="text-xs sm:text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Clientes con mora</h3>
+        <p class="text-3xl sm:text-4xl font-bold text-rose-700 tabular-nums">{{ dashboardStats?.clientes?.morosos || 0 }}</p>
+        <p class="text-xs text-gray-500 mt-1">Al menos 1 mes con el plazo vencido · ver lista <i class="fas fa-arrow-right text-[10px]"></i></p>
+      </a>
+      <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 border-l-4 border-amber-500 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+        <h3 class="text-xs sm:text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Deuda vencida</h3>
+        <p class="text-2xl sm:text-3xl font-bold text-amber-700 tabular-nums break-all">{{ formatCurrency(dashboardStats?.pagos?.deudaVencida || 0) }}</p>
+        <p class="text-xs text-gray-500 mt-1">No incluye convenios</p>
+      </div>
+      <div>
         <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 border-l-4 border-red-500 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
           <div class="flex items-center justify-between">
             <div class="flex-1">

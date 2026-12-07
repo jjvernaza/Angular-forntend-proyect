@@ -1,6 +1,6 @@
 // src/app/login/login.component.ts
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../services/auth.service';
@@ -20,6 +20,7 @@ export class LoginComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private authService: AuthService
   ) {
     this.loginForm = this.fb.group({
@@ -29,6 +30,9 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit() {
+    if (this.route.snapshot.queryParamMap.get('sesion') === 'expirada') {
+      this.errorMessage = 'Tu sesión expiró. Inicia sesión de nuevo.';
+    }
     // ✅ Si ya está autenticado, redirigir a la primera ruta disponible
     if (this.authService.isAuthenticated()) {
       const firstRoute = this.authService.getFirstAvailableRoute();
@@ -46,39 +50,22 @@ export class LoginComponent implements OnInit {
     }
     
     this.isLoading = true;
+    this.errorMessage = '';
     const { username, password } = this.loginForm.value;
-    console.log('📩 Formulario enviado:', { username });
-  
-    this.authService.login(username, password).subscribe({
-      next: (response) => {
-        console.log('✅ Login exitoso:', {
-          username: response.user.nombre,
-          role: response.user.funcion,
-          permisos: response.user.permisos?.length || 0
-        });
-        
-        this.errorMessage = '';
-        
-        // ✅ Obtener la primera ruta disponible según permisos
-        const firstRoute = this.authService.getFirstAvailableRoute();
-        console.log(`🎯 Redirigiendo a: ${firstRoute}`);
-        
-        const welcomeMessage = response.user.nombre 
-          ? `Bienvenido ${response.user.nombre} a VozipCompany`
-          : 'Bienvenido a VozipCompany';
-          
-        alert(welcomeMessage);
-        
-        this.router.navigate([firstRoute]);
+
+    this.authService.login(String(username).trim(), password).subscribe({
+      next: () => {
+        this.router.navigate([this.authService.getFirstAvailableRoute()]);
       },
       error: (err) => {
-        console.error('❌ Error de login:', err);
-        if (err.status === 404) {
-          this.errorMessage = 'Usuario no encontrado.';
-        } else if (err.status === 401) {
-          this.errorMessage = 'Contraseña incorrecta.';
+        if (err.status === 401 || err.status === 404) {
+          this.errorMessage = 'Usuario o contraseña incorrectos.';
         } else if (err.status === 403) {
           this.errorMessage = 'Usuario inactivo o suspendido.';
+        } else if (err.status === 429) {
+          this.errorMessage = err?.error?.message || 'Demasiados intentos. Espera unos minutos.';
+        } else if (err.status === 0) {
+          this.errorMessage = 'No hay conexión con el servidor.';
         } else {
           this.errorMessage = err?.error?.message || 'Error al iniciar sesión.';
         }

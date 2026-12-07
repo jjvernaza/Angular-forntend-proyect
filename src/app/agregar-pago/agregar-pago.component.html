@@ -1,344 +1,386 @@
-<div class="p-3 sm:p-6">
-  <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4 text-gray-800">Registrar Pagos</h1>
-
-  <!-- Acceso Denegado -->
-  <div *ngIf="!tienePermisoLeer && !tienePermisoCrear"
-       class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-    <p class="font-bold">Acceso Denegado</p>
-    <p class="text-sm">No tienes permisos para acceder a este módulo.</p>
+<div class="page space-y-5">
+  <div>
+    <h1 class="page-title">Registrar pagos</h1>
+    <p class="page-subtitle">Cada mes se puede pagar hasta {{ estadoCuenta?.plazo || 35 }} días después del día de corte del cliente.</p>
   </div>
 
-  <!-- Búsqueda y filtros -->
-  <div *ngIf="tienePermisoLeer || tienePermisoCrear" class="busqueda-horizontal mb-6">
-    <input
-      type="text"
-      [(ngModel)]="terminoBusqueda"
-      placeholder="Buscar por nombre, apellido, cédula o teléfono"
-      class="input input-wide"
-      [disabled]="!tienePermisoLeer">
-
-    <select
-      [(ngModel)]="filtroAnio"
-      (change)="filtrarPagos()"
-      class="input select-sm"
-      [disabled]="!tienePermisoLeer">
-      <option value="todos">Todos los Pagos</option>
-      <option *ngFor="let anio of aniosDisponibles" [value]="anio">{{ anio }}</option>
-    </select>
-
-    <button
-      class="btn-primary btn-sm"
-      (click)="buscarCliente()"
-      [disabled]="!tienePermisoLeer">
-      <i class="fas fa-search mr-1"></i> Buscar
-    </button>
+  <!-- Acceso denegado -->
+  <div *ngIf="!tienePermisoLeer && !tienePermisoCrear" class="alert-error">
+    <i class="fas fa-lock mt-0.5"></i>
+    <div><p class="font-semibold">Acceso denegado</p><p>No tienes permisos para acceder a este módulo.</p></div>
   </div>
 
-  <!-- Cliente no encontrado -->
-  <div *ngIf="mensajeClienteNoEncontrado" class="alert-error mb-4">
-    <i class="fas fa-exclamation-circle"></i> Cliente no encontrado
-  </div>
+  <ng-container *ngIf="tienePermisoLeer || tienePermisoCrear">
 
-  <!-- Información del cliente -->
-  <div *ngIf="clienteSeleccionado && tienePermisoLeer"
-       class="bg-gray-100 p-4 rounded-lg mb-4 shadow-sm">
-    <h2 class="text-lg sm:text-xl font-semibold mb-3">Información del Cliente</h2>
+    <!-- ================= BÚSQUEDA ================= -->
+    <div class="card card-body">
+      <form class="flex flex-col sm:flex-row gap-3" (ngSubmit)="buscarCliente()">
+        <label for="buscar" class="sr-only">Buscar cliente</label>
+        <div class="relative flex-1">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input id="buscar" name="buscar" type="search" autocomplete="off"
+                 [(ngModel)]="terminoBusqueda"
+                 placeholder="Nombre, apellido, cédula o teléfono"
+                 class="input pl-9">
+        </div>
+        <button type="submit" class="btn-primary sm:w-36" [disabled]="buscando">
+          <span *ngIf="buscando" class="spinner"></span>
+          {{ buscando ? 'Buscando' : 'Buscar' }}
+        </button>
+      </form>
+      <p *ngIf="mensajeBusqueda" class="field-error mt-2">{{ mensajeBusqueda }}</p>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-      <div class="space-y-1 text-sm">
-        <p><strong>Nombre:</strong> {{ clienteSeleccionado.NombreCliente }} {{ clienteSeleccionado.ApellidoCliente }}</p>
-        <p><strong>Cédula:</strong> {{ clienteSeleccionado.Cedula }}</p>
-        <p><strong>Teléfono:</strong> {{ clienteSeleccionado.Telefono }}</p>
-      </div>
-      <div class="space-y-1 text-sm">
-        <p><strong>Plan:</strong> {{ clienteSeleccionado.plan?.nombre }} - {{ clienteSeleccionado.plan?.velocidad }}</p>
-        <p><strong>Tarifa:</strong> {{ clienteSeleccionado.tarifa?.valor | currency }}</p>
-        <p><strong>Sector:</strong> {{ clienteSeleccionado.sector?.nombre }}</p>
-      </div>
-      <div class="space-y-1 text-sm sm:col-span-2 lg:col-span-1">
-        <p><strong>Instalación:</strong> {{ clienteSeleccionado.FechaInstalacion | date:'yyyy-MM-dd' }}</p>
-        <p><strong>Estado:</strong> {{ clienteSeleccionado.estado?.Estado || 'No disponible' }}</p>
-        <p><strong>Tipo:</strong> {{ clienteSeleccionado.tipoServicio?.Tipo }}</p>
+      <!-- Varios resultados: elegir -->
+      <div *ngIf="resultadosBusqueda.length > 1" class="mt-4">
+        <p class="text-xs text-slate-500 mb-2">{{ resultadosBusqueda.length }} clientes encontrados. Elige uno:</p>
+        <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200 max-h-80 overflow-y-auto">
+          <li *ngFor="let c of resultadosBusqueda; trackBy: trackById">
+            <button type="button" (click)="seleccionarCliente(c)"
+                    class="w-full text-left px-4 py-3 hover:bg-blue-50 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
+              <span class="font-medium text-slate-800 flex-1">{{ c.NombreCliente }} {{ c.ApellidoCliente }}</span>
+              <span class="text-xs text-slate-500">CC {{ c.Cedula }} · {{ c.Telefono }}</span>
+              <span class="badge" [style.background-color]="(c.estado?.Color || '#94a3b8') + '22'"
+                    [style.color]="c.estado?.Color || '#475569'">{{ c.estado?.Estado || 'Sin estado' }}</span>
+            </button>
+          </li>
+        </ul>
       </div>
     </div>
 
-    <!-- Botones de factura -->
-    <div *ngIf="tienePermisoLeer" class="mt-4 flex flex-col sm:flex-row flex-wrap gap-2">
-      <button
-        (click)="generarFacturaPorPagar(clienteSeleccionado, 1)"
-        class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded flex items-center justify-center gap-2"
-        [disabled]="!tienePermisoLeer">
-        <i class="fas fa-file-invoice"></i> Factura por Pagar (1 mes)
-      </button>
+    <!-- ================= CLIENTE ================= -->
+    <div *ngIf="clienteSeleccionado" class="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
-      <div class="relative w-full sm:w-auto">
-        <button
-          (click)="abrirSelectorMeses()"
-          class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded flex items-center justify-center gap-2"
-          [disabled]="!tienePermisoLeer">
-          <i class="fas fa-file-invoice"></i> Factura por Pagar (varios meses)
-        </button>
-
-        <!-- Selector de meses -->
-        <div *ngIf="mostrarSelectorMeses"
-             class="absolute left-0 mt-2 bg-white shadow-lg rounded-lg p-3 z-10 w-full sm:w-64">
-          <div class="mb-2">
-            <label class="block text-sm font-medium mb-1">Meses adeudados:</label>
-            <input
-              type="number" min="1" max="12"
-              [(ngModel)]="mesesSeleccionados"
-              class="input w-full">
+      <!-- Datos + estado de cuenta -->
+      <div class="card card-body xl:col-span-1 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="section-title truncate">{{ clienteSeleccionado.NombreCliente }} {{ clienteSeleccionado.ApellidoCliente }}</h2>
+            <p class="text-xs text-slate-500">ID {{ clienteSeleccionado.ID }} · CC {{ clienteSeleccionado.Cedula }}</p>
           </div>
-          <button
-            (click)="generarFacturaPorPagar(clienteSeleccionado, mesesSeleccionados); cerrarSelectorMeses()"
-            class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded text-sm font-medium">
-            Generar Factura
+          <button type="button" class="btn-ghost" (click)="limpiarCliente()" title="Cambiar de cliente" aria-label="Cambiar de cliente">
+            <i class="fas fa-times"></i>
           </button>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Tabla de pagos: desktop -->
-  <div *ngIf="pagosFiltrados.length > 0 && tienePermisoLeer">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          <dt class="text-slate-500">Plan</dt>
+          <dd class="font-medium text-right">{{ clienteSeleccionado.plan?.nombre || '—' }} <span class="text-slate-400">{{ clienteSeleccionado.plan?.velocidad }}</span></dd>
+          <dt class="text-slate-500">Tarifa</dt>
+          <dd class="font-semibold text-right tabular-nums">{{ tarifaCliente | currency:'COP':'symbol-narrow':'1.0-0' }}</dd>
+          <dt class="text-slate-500">Teléfono</dt>
+          <dd class="text-right">{{ clienteSeleccionado.Telefono || '—' }}</dd>
+          <dt class="text-slate-500">Sector</dt>
+          <dd class="text-right">{{ clienteSeleccionado.sector?.nombre || '—' }}</dd>
+          <dt class="text-slate-500">Instalación</dt>
+          <dd class="text-right">{{ clienteSeleccionado.FechaInstalacion | date:'dd/MM/yyyy':'UTC' }}</dd>
+          <dt class="text-slate-500">Estado</dt>
+          <dd class="text-right">{{ clienteSeleccionado.estado?.Estado || '—' }}</dd>
+        </dl>
 
-    <!-- Tabla visible en md+ -->
-    <div class="hidden md:block overflow-x-auto">
-      <table class="min-w-full bg-white border border-gray-300 shadow-md rounded-lg">
-        <thead class="bg-gray-200 text-gray-700">
-          <tr>
-            <th class="border px-4 py-2 text-left text-xs uppercase">ID Pago</th>
-            <th class="border px-4 py-2 text-left text-xs uppercase">Fecha</th>
-            <th class="border px-4 py-2 text-left text-xs uppercase">Mes</th>
-            <th class="border px-4 py-2 text-left text-xs uppercase">Año</th>
-            <th class="border px-4 py-2 text-right text-xs uppercase">Monto</th>
-            <th class="border px-4 py-2 text-left text-xs uppercase">Plan</th>
-            <th class="border px-4 py-2 text-left text-xs uppercase">Tarifa</th>
-            <th class="border px-4 py-2 text-left text-xs uppercase">Método</th>
-            <th class="border px-4 py-2 text-center text-xs uppercase">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let pago of pagosFiltrados" class="hover:bg-gray-50 transition-colors">
-            <td class="border px-4 py-2 text-sm">{{ pago.ID }}</td>
-            <td class="border px-4 py-2 text-sm">{{ pago.FechaPago | date:'yyyy-MM-dd' }}</td>
-            <td class="border px-4 py-2 text-sm">{{ pago.Mes }}</td>
-            <td class="border px-4 py-2 text-sm">{{ pago.Ano }}</td>
-            <td class="border px-4 py-2 text-sm text-right">{{ pago.Monto | currency }}</td>
-            <td class="border px-4 py-2 text-sm">
-              <span *ngIf="pago.planHistorico; else noPlan">
-                {{ pago.planHistorico.nombre }}
-                <small class="block text-gray-400">{{ pago.velocidad_contratada }}</small>
-              </span>
-              <ng-template #noPlan><span class="text-gray-400">Sin registro</span></ng-template>
-            </td>
-            <td class="border px-4 py-2 text-sm">
-              <span *ngIf="pago.tarifaHistorica; else noTarifa" class="font-semibold text-green-600">
-                {{ pago.tarifaHistorica.valor | currency }}
-              </span>
-              <ng-template #noTarifa><span class="text-gray-400">Sin registro</span></ng-template>
-            </td>
-            <td class="border px-4 py-2 text-sm">{{ pago.metodoPago?.Metodo || 'Desconocido' }}</td>
-            <td class="border px-4 py-2">
-              <div class="flex justify-center gap-3">
-                <button (click)="generarFacturaPagada(clienteSeleccionado, pago)"
-                        class="text-green-500 hover:text-green-700 transition-colors"
-                        title="Generar factura pagada">
-                  <i class="fas fa-receipt"></i>
-                </button>
-                <button *ngIf="tienePermisoActualizar"
-                        (click)="editarPago(pago)"
-                        class="text-blue-500 hover:text-blue-700 transition-colors"
-                        title="Editar pago">
-                  <i class="fas fa-pencil-alt"></i>
-                </button>
-                <button *ngIf="tienePermisoEliminar"
-                        (click)="confirmarEliminarPago(pago)"
-                        class="text-red-500 hover:text-red-700 transition-colors"
-                        title="Eliminar pago">
-                  <i class="fas fa-trash-alt"></i>
-                </button>
+        <hr class="border-slate-100">
+
+        <!-- Estado de cuenta -->
+        <div *ngIf="cargandoCuenta" class="flex items-center gap-2 text-sm text-slate-500">
+          <span class="spinner"></span> Calculando estado de cuenta…
+        </div>
+
+        <div *ngIf="estadoCuenta && !cargandoCuenta" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-700">Estado de cuenta</span>
+            <span [class]="badgeCuenta.clase">{{ badgeCuenta.texto }}</span>
+          </div>
+
+          <div *ngIf="estadoCuenta.exentoPago" class="alert-info">
+            <i class="fas fa-handshake mt-0.5"></i>
+            <p>Este cliente está en <strong>{{ estadoCuenta.estado }}</strong>: no paga mensualidad y no se le pueden registrar pagos.</p>
+          </div>
+
+          <ng-container *ngIf="!estadoCuenta.exentoPago">
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <dt class="text-slate-500">Día de corte</dt>
+              <dd class="text-right font-medium">Día {{ estadoCuenta.diaCorte }} de cada mes</dd>
+              <dt class="text-slate-500">Plazo de pago</dt>
+              <dd class="text-right font-medium">{{ estadoCuenta.plazo }} días</dd>
+              <dt class="text-slate-500">Último mes pagado</dt>
+              <dd class="text-right font-medium">
+                {{ estadoCuenta.ultimoPeriodoPagado ? (estadoCuenta.ultimoPeriodoPagado.nombre + ' ' + estadoCuenta.ultimoPeriodoPagado.ano) : 'Ninguno' }}
+              </dd>
+              <ng-container *ngIf="estadoCuenta.periodoEnCurso">
+                <dt class="text-slate-500">Próximo vencimiento</dt>
+                <dd class="text-right font-medium">
+                  {{ fechaCorta(estadoCuenta.periodoEnCurso.fechaLimite) }}
+                  <span class="text-xs text-slate-400">({{ estadoCuenta.periodoEnCurso.nombre }})</span>
+                </dd>
+              </ng-container>
+            </dl>
+
+            <div *ngIf="estadoCuenta.mesesDeuda > 0" class="alert-error">
+              <i class="fas fa-exclamation-triangle mt-0.5"></i>
+              <div>
+                <p class="font-semibold">
+                  {{ estadoCuenta.mesesDeuda }} mes{{ estadoCuenta.mesesDeuda === 1 ? '' : 'es' }} vencido{{ estadoCuenta.mesesDeuda === 1 ? '' : 's' }}
+                  · {{ estadoCuenta.montoDeuda | currency:'COP':'symbol-narrow':'1.0-0' }}
+                </p>
+                <p class="text-xs mt-0.5">{{ estadoCuenta.diasMora }} días de mora. Si no paga, se debe cortar el servicio.</p>
               </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+            </div>
+          </ng-container>
 
-    <!-- Cards en móvil (< md) -->
-    <div class="md:hidden space-y-3">
-      <div *ngFor="let pago of pagosFiltrados"
-           class="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
-
-        <!-- Cabecera card -->
-        <div class="flex justify-between items-start mb-3">
-          <div>
-            <span class="text-xs font-semibold text-gray-500 uppercase">ID Pago</span>
-            <p class="font-bold text-gray-900">{{ pago.ID }}</p>
-          </div>
-          <span class="font-bold text-green-600 text-base">{{ pago.Monto | currency }}</span>
-        </div>
-
-        <!-- Datos -->
-        <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-600 mb-3">
-          <div><span class="font-semibold text-gray-700">Fecha:</span> {{ pago.FechaPago | date:'yyyy-MM-dd' }}</div>
-          <div><span class="font-semibold text-gray-700">Período:</span> {{ pago.Mes }} {{ pago.Ano }}</div>
-          <div>
-            <span class="font-semibold text-gray-700">Plan:</span>
-            {{ pago.planHistorico?.nombre || 'Sin registro' }}
-          </div>
-          <div>
-            <span class="font-semibold text-gray-700">Tarifa:</span>
-            {{ pago.tarifaHistorica ? (pago.tarifaHistorica.valor | currency) : 'Sin registro' }}
-          </div>
-          <div class="col-span-2">
-            <span class="font-semibold text-gray-700">Método:</span>
-            {{ pago.metodoPago?.Metodo || 'Desconocido' }}
+          <!-- Factura por pagar (manual) -->
+          <div *ngIf="tienePermisoLeer && !estadoCuenta.exentoPago" class="flex flex-wrap gap-2 pt-1">
+            <button type="button" class="btn-secondary btn-sm" (click)="generarFacturaPorPagar()">
+              <i class="fas fa-file-invoice"></i> Cuenta de cobro
+            </button>
+            <div class="relative">
+              <button type="button" class="btn-ghost btn-sm" (click)="mostrarSelectorMeses = !mostrarSelectorMeses">
+                Otro número de meses <i class="fas fa-chevron-down text-[10px]"></i>
+              </button>
+              <div *ngIf="mostrarSelectorMeses" class="absolute left-0 z-10 mt-2 w-56 card p-3 shadow-lg">
+                <label class="label" for="mesesFactura">Meses a cobrar</label>
+                <input id="mesesFactura" type="number" min="1" max="24" class="input" [(ngModel)]="mesesSeleccionados">
+                <button type="button" class="btn-primary w-full mt-2" (click)="generarFacturaPorPagar(mesesSeleccionados)">Descargar</button>
+              </div>
+            </div>
           </div>
         </div>
+      </div>
 
-        <!-- Acciones -->
-        <div class="flex gap-2 pt-2 border-t border-gray-100">
-          <button (click)="generarFacturaPagada(clienteSeleccionado, pago)"
-                  class="flex-1 flex items-center justify-center gap-1 text-xs text-green-600 hover:text-green-800 py-1.5 rounded hover:bg-green-50 transition-colors">
-            <i class="fas fa-receipt"></i> Factura
-          </button>
-          <button *ngIf="tienePermisoActualizar"
-                  (click)="editarPago(pago)"
-                  class="flex-1 flex items-center justify-center gap-1 text-xs text-blue-600 hover:text-blue-800 py-1.5 rounded hover:bg-blue-50 transition-colors">
-            <i class="fas fa-pencil-alt"></i> Editar
-          </button>
-          <button *ngIf="tienePermisoEliminar"
-                  (click)="confirmarEliminarPago(pago)"
-                  class="flex-1 flex items-center justify-center gap-1 text-xs text-red-600 hover:text-red-800 py-1.5 rounded hover:bg-red-50 transition-colors">
-            <i class="fas fa-trash-alt"></i> Eliminar
-          </button>
+      <!-- ================= FORMULARIO DE PAGO ================= -->
+      <div class="xl:col-span-2 space-y-5">
+
+        <!-- Pago recién registrado: la factura se descarga solo si se pide -->
+        <div *ngIf="mensajeExito" class="alert-success flex-col sm:flex-row sm:items-center">
+          <div class="flex items-start gap-3 flex-1">
+            <i class="fas fa-check-circle mt-0.5"></i>
+            <span>{{ mensajeExito }}</span>
+          </div>
+          <div *ngIf="pagosRecienCreados.length" class="flex flex-wrap gap-2">
+            <button *ngFor="let p of pagosRecienCreados" type="button" class="btn-success btn-sm" (click)="descargarFactura(p)">
+              <i class="fas fa-download"></i> Factura {{ p.Mes }} {{ p.Ano }}
+            </button>
+          </div>
+        </div>
+        <div *ngIf="errorMessage" class="alert-error" role="alert">
+          <i class="fas fa-times-circle mt-0.5"></i><span>{{ errorMessage }}</span>
+        </div>
+
+        <form *ngIf="tienePermisoCrear && estadoCuenta && !estadoCuenta.exentoPago && !pagoEnEdicion"
+              [formGroup]="pagoForm" (ngSubmit)="agregarPago()" class="card card-body space-y-5">
+          <h2 class="section-title">Nuevo pago</h2>
+
+          <!-- Meses -->
+          <fieldset>
+            <legend class="label">Meses a pagar</legend>
+            <p *ngIf="!opcionesPeriodo.length" class="text-sm text-slate-500">El cliente está al día. Puedes agregar un mes manualmente.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label *ngFor="let o of opcionesPeriodo"
+                     class="periodo-opcion flex items-center gap-3 rounded-lg border px-3 py-2.5 cursor-pointer"
+                     [ngClass]="o.seleccionado ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'">
+                <input type="checkbox" class="h-4 w-4 accent-blue-600" [(ngModel)]="o.seleccionado" [ngModelOptions]="{ standalone: true }">
+                <span class="flex-1 min-w-0">
+                  <span class="block text-sm font-semibold text-slate-800">{{ o.nombre }} {{ o.ano }}</span>
+                  <span class="block text-xs truncate"
+                        [ngClass]="{ 'text-red-600': o.tipo === 'vencido', 'text-amber-700': o.tipo === 'en-curso', 'text-slate-500': o.tipo === 'adelanto' || o.tipo === 'manual' }">
+                    {{ o.etiqueta }}
+                  </span>
+                </span>
+                <button *ngIf="o.tipo === 'manual'" type="button" class="btn-ghost btn-sm" (click)="quitarOpcion(o); $event.preventDefault()" aria-label="Quitar mes">
+                  <i class="fas fa-times"></i>
+                </button>
+              </label>
+            </div>
+
+            <!-- Agregar otro mes -->
+            <div class="mt-3 flex flex-col sm:flex-row gap-2 sm:items-end">
+              <div class="flex-1">
+                <label class="text-xs text-slate-500" for="mesManual">Otro mes</label>
+                <select id="mesManual" class="input" [(ngModel)]="mesManual" [ngModelOptions]="{ standalone: true }">
+                  <option value="">Mes…</option>
+                  <option *ngFor="let m of mesesDelAnio" [value]="m">{{ m }}</option>
+                </select>
+              </div>
+              <div class="sm:w-32">
+                <label class="text-xs text-slate-500" for="anoManual">Año</label>
+                <select id="anoManual" class="input" [(ngModel)]="anoManual" [ngModelOptions]="{ standalone: true }">
+                  <option *ngFor="let a of aniosSelect" [ngValue]="a">{{ a }}</option>
+                </select>
+              </div>
+              <button type="button" class="btn-secondary" (click)="agregarMesManual()">
+                <i class="fas fa-plus"></i> Agregar
+              </button>
+            </div>
+            <p *ngIf="errorMesManual" class="field-error">{{ errorMesManual }}</p>
+          </fieldset>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="label" for="fechaPago">Fecha de pago</label>
+              <input id="fechaPago" type="date" formControlName="FechaPago" class="input" [max]="formatDate(today)">
+              <p *ngIf="pagoForm.get('FechaPago')?.invalid && pagoForm.get('FechaPago')?.touched" class="field-error">Obligatoria</p>
+            </div>
+            <div>
+              <label class="label" for="monto">Valor por mes</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                <input id="monto" type="number" min="1" step="100" formControlName="Monto" class="input pl-7 tabular-nums">
+              </div>
+              <p *ngIf="pagoForm.get('Monto')?.invalid && pagoForm.get('Monto')?.touched" class="field-error">Debe ser mayor a 0</p>
+              <p *ngIf="tarifaCliente && +pagoForm.value.Monto !== tarifaCliente" class="field-hint">
+                La tarifa del cliente es {{ tarifaCliente | currency:'COP':'symbol-narrow':'1.0-0' }}
+              </p>
+            </div>
+            <div>
+              <label class="label" for="metodo">Método de pago</label>
+              <select id="metodo" formControlName="Metodo_de_PagoID" class="input">
+                <option value="" disabled>Seleccione…</option>
+                <option *ngFor="let m of metodosPago" [value]="m.ID">{{ m.Metodo }}</option>
+              </select>
+              <p *ngIf="pagoForm.get('Metodo_de_PagoID')?.invalid && pagoForm.get('Metodo_de_PagoID')?.touched" class="field-error">Obligatorio</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3">
+            <div class="text-sm text-slate-600">
+              {{ periodosSeleccionados.length }} mes{{ periodosSeleccionados.length === 1 ? '' : 'es' }} ·
+              <span class="font-bold text-slate-900 text-base tabular-nums">{{ totalAPagar | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+            </div>
+            <button type="submit" class="btn-primary sm:w-48"
+                    [disabled]="isSubmitting || pagoForm.invalid || !periodosSeleccionados.length">
+              <span *ngIf="isSubmitting" class="spinner"></span>
+              {{ isSubmitting ? 'Registrando…' : 'Registrar pago' }}
+            </button>
+          </div>
+        </form>
+
+        <!-- ============ EDITAR PAGO ============ -->
+        <form *ngIf="pagoEnEdicion" [formGroup]="editForm" (ngSubmit)="guardarEdicion()" class="card card-body space-y-4 ring-2 ring-blue-200">
+          <div class="flex items-center justify-between">
+            <h2 class="section-title">Editar pago #{{ pagoEnEdicion.ID }}</h2>
+            <button type="button" class="btn-ghost" (click)="pagoEnEdicion = null" aria-label="Cancelar edición"><i class="fas fa-times"></i></button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+              <label class="label" for="eFecha">Fecha</label>
+              <input id="eFecha" type="date" class="input" formControlName="FechaPago" [max]="formatDate(today)">
+            </div>
+            <div>
+              <label class="label" for="eMes">Mes</label>
+              <select id="eMes" class="input" formControlName="Mes" [class.input-error]="errorEdicionDuplicado">
+                <option *ngFor="let m of mesesDelAnio" [value]="m">{{ m }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="eAno">Año</label>
+              <select id="eAno" class="input" formControlName="Ano" [class.input-error]="errorEdicionDuplicado">
+                <option *ngFor="let a of aniosSelect" [ngValue]="a">{{ a }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="eMonto">Monto</label>
+              <input id="eMonto" type="number" min="1" class="input tabular-nums" formControlName="Monto">
+            </div>
+            <div>
+              <label class="label" for="eMetodo">Método</label>
+              <select id="eMetodo" class="input" formControlName="Metodo_de_PagoID">
+                <option *ngFor="let m of metodosPago" [ngValue]="m.ID">{{ m.Metodo }}</option>
+              </select>
+            </div>
+          </div>
+          <p *ngIf="errorEdicionDuplicado" class="field-error">{{ errorEdicionDuplicado }}</p>
+          <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" class="btn-secondary" (click)="pagoEnEdicion = null">Cancelar</button>
+            <button type="submit" class="btn-primary" [disabled]="isSubmitting || editForm.invalid || !!errorEdicionDuplicado">
+              <span *ngIf="isSubmitting" class="spinner"></span> Guardar cambios
+            </button>
+          </div>
+        </form>
+
+        <!-- ============ HISTORIAL ============ -->
+        <div *ngIf="tienePermisoLeer" class="card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-b border-slate-100">
+            <h2 class="section-title">Historial de pagos <span class="text-sm font-normal text-slate-400">({{ pagosFiltrados.length }})</span></h2>
+            <select class="input sm:w-40" [(ngModel)]="filtroAnio" (change)="filtrarPagos()" aria-label="Filtrar por año">
+              <option value="todos">Todos los años</option>
+              <option *ngFor="let a of aniosDisponibles" [value]="a">{{ a }}</option>
+            </select>
+          </div>
+
+          <p *ngIf="!pagosFiltrados.length" class="p-6 text-center text-sm text-slate-500">
+            <i class="fas fa-receipt text-2xl text-slate-300 block mb-2"></i>No hay pagos registrados.
+          </p>
+
+          <!-- Tabla (md+) -->
+          <div *ngIf="pagosFiltrados.length" class="hidden md:block overflow-x-auto">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Periodo</th><th>Fecha de pago</th><th class="text-right">Monto</th><th>Plan</th><th>Método</th><th class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let pago of pagosFiltrados; trackBy: trackById">
+                  <td class="font-medium">{{ pago.Mes }} {{ pago.Ano }}</td>
+                  <td>{{ pago.FechaPago | date:'dd/MM/yyyy':'UTC' }}</td>
+                  <td class="text-right tabular-nums font-semibold">{{ pago.Monto | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
+                  <td>
+                    <span *ngIf="pago.planHistorico; else sinPlan">{{ pago.planHistorico.nombre }} <span class="text-xs text-slate-400">{{ pago.velocidad_contratada }}</span></span>
+                    <ng-template #sinPlan><span class="text-slate-400">—</span></ng-template>
+                  </td>
+                  <td>{{ pago.metodoPago?.Metodo || '—' }}</td>
+                  <td>
+                    <div class="flex justify-end gap-1">
+                      <button type="button" class="btn-ghost btn-sm text-emerald-600" (click)="descargarFactura(pago)" title="Descargar factura" aria-label="Descargar factura">
+                        <i class="fas fa-file-download"></i>
+                      </button>
+                      <button *ngIf="tienePermisoActualizar" type="button" class="btn-ghost btn-sm text-blue-600" (click)="editarPago(pago)" title="Editar" aria-label="Editar pago">
+                        <i class="fas fa-pen"></i>
+                      </button>
+                      <button *ngIf="tienePermisoEliminar" type="button" class="btn-ghost btn-sm text-red-600" (click)="confirmarEliminarPago(pago)" title="Eliminar" aria-label="Eliminar pago">
+                        <i class="fas fa-trash-alt"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tarjetas (móvil) -->
+          <ul *ngIf="pagosFiltrados.length" class="md:hidden divide-y divide-slate-100">
+            <li *ngFor="let pago of pagosFiltrados; trackBy: trackById" class="p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-semibold text-slate-800">{{ pago.Mes }} {{ pago.Ano }}</p>
+                  <p class="text-xs text-slate-500">{{ pago.FechaPago | date:'dd/MM/yyyy':'UTC' }} · {{ pago.metodoPago?.Metodo || '—' }}</p>
+                </div>
+                <span class="font-bold text-emerald-700 tabular-nums">{{ pago.Monto | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+              </div>
+              <div class="mt-3 flex gap-2">
+                <button type="button" class="btn-secondary btn-sm flex-1" (click)="descargarFactura(pago)"><i class="fas fa-file-download"></i> Factura</button>
+                <button *ngIf="tienePermisoActualizar" type="button" class="btn-secondary btn-sm flex-1" (click)="editarPago(pago)"><i class="fas fa-pen"></i> Editar</button>
+                <button *ngIf="tienePermisoEliminar" type="button" class="btn-secondary btn-sm flex-1 text-red-600" (click)="confirmarEliminarPago(pago)"><i class="fas fa-trash-alt"></i></button>
+              </div>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
-  </div>
+  </ng-container>
 
-  <!-- Sin pagos -->
-  <div *ngIf="clienteSeleccionado && pagosFiltrados.length === 0 && tienePermisoLeer"
-       class="text-gray-500 text-center mt-4 p-6 bg-gray-50 rounded-lg border border-gray-200">
-    <i class="fas fa-info-circle text-xl block mb-2"></i>
-    <p class="text-sm">No hay pagos registrados para este cliente.</p>
-  </div>
-
-  <!-- Formulario Agregar/Editar Pago -->
-  <form *ngIf="clienteSeleccionado && (tienePermisoCrear || tienePermisoActualizar)"
-        [formGroup]="pagoForm"
-        (ngSubmit)="modoEdicion ? actualizarPago() : agregarPago()"
-        class="bg-white shadow-md rounded-lg p-4 sm:p-6 mt-6">
-
-    <h2 class="text-lg sm:text-xl font-semibold mb-4">
-      {{ modoEdicion ? 'Editar Pago' : 'Registrar Nuevo Pago' }}
-    </h2>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="label">Fecha de Pago</label>
-        <input type="date" formControlName="FechaPago" class="input w-full"
-               [disabled]="!tienePermisoCrear && !tienePermisoActualizar">
-        <div *ngIf="pagoForm.get('FechaPago')?.invalid && pagoForm.get('FechaPago')?.touched"
-             class="text-red-500 text-xs mt-1">Fecha de pago es obligatoria</div>
-      </div>
-
-      <div>
-        <label class="label">Mes</label>
-        <select formControlName="Mes" class="input w-full"
-                [disabled]="!tienePermisoCrear && !tienePermisoActualizar">
-          <option value="" disabled>Seleccione mes</option>
-          <option *ngFor="let mes of mesesDelAnio" [value]="mes">{{ mes }}</option>
-        </select>
-        <div *ngIf="pagoForm.get('Mes')?.invalid && pagoForm.get('Mes')?.touched"
-             class="text-red-500 text-xs mt-1">Mes es obligatorio</div>
-      </div>
-
-      <div>
-        <label class="label">Año</label>
-        <select formControlName="Ano" class="input w-full"
-                [disabled]="!tienePermisoCrear && !tienePermisoActualizar">
-          <option value="" disabled>Seleccione año</option>
-          <option *ngFor="let anio of aniosDesde2024" [value]="anio">{{ anio }}</option>
-        </select>
-        <div *ngIf="pagoForm.get('Ano')?.invalid && pagoForm.get('Ano')?.touched"
-             class="text-red-500 text-xs mt-1">Año es obligatorio</div>
-      </div>
-
-      <div>
-        <label class="label">Monto</label>
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600 font-medium">$</span>
-          <input type="number" formControlName="Monto" class="input w-full"
-                 [value]="clienteSeleccionado?.tarifa?.valor || ''"
-                 [disabled]="!tienePermisoCrear && !tienePermisoActualizar">
-        </div>
-        <div *ngIf="pagoForm.get('Monto')?.invalid && pagoForm.get('Monto')?.touched"
-             class="text-red-500 text-xs mt-1">Monto obligatorio y mayor a 0</div>
-      </div>
-
-      <div class="sm:col-span-2">
-        <label class="label">Método de Pago</label>
-        <select formControlName="Metodo_de_PagoID" class="input w-full"
-                [disabled]="!tienePermisoCrear && !tienePermisoActualizar">
-          <option value="" disabled>Seleccione método de pago</option>
-          <option *ngFor="let metodo of metodosPago" [value]="metodo.ID">{{ metodo.Metodo }}</option>
-        </select>
-        <div *ngIf="pagoForm.get('Metodo_de_PagoID')?.invalid && pagoForm.get('Metodo_de_PagoID')?.touched"
-             class="text-red-500 text-xs mt-1">Método de pago es obligatorio</div>
-      </div>
-    </div>
-
-    <!-- Botones -->
-    <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3">
-      <button *ngIf="modoEdicion" type="button" (click)="cancelarEdicion()"
-              class="w-full sm:w-auto bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors">
-        Cancelar
-      </button>
-      <button type="submit" class="btn-primary w-full sm:w-auto"
-              [disabled]="pagoForm.invalid || isSubmitting || (!tienePermisoCrear && !modoEdicion) || (!tienePermisoActualizar && modoEdicion)">
-        {{ isSubmitting ? 'Procesando...' : (modoEdicion ? 'Actualizar Pago' : 'Registrar Pago') }}
-      </button>
-    </div>
-
-    <div *ngIf="mensajeExito" class="alert-success mt-4">
-      <i class="fas fa-check-circle"></i> <span>{{ mensajeExito }}</span>
-    </div>
-    <div *ngIf="mensajeError" class="alert-error mt-4">
-      <i class="fas fa-times-circle"></i> <span>{{ errorMessage || 'Error al procesar pago' }}</span>
-    </div>
-  </form>
-
-  <!-- Sin permiso de crear -->
-  <div *ngIf="clienteSeleccionado && !tienePermisoCrear && !tienePermisoActualizar && tienePermisoLeer"
-       class="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded mt-6 text-sm">
-    <p class="font-bold">Sin permisos para crear o editar</p>
-    <p>No tienes permisos para registrar o editar pagos. Solo puedes ver el historial.</p>
-  </div>
-
-  <!-- Modal Eliminar -->
-  <div *ngIf="mostrarModalEliminar"
-       class="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-lg p-5 sm:p-6 w-full sm:max-w-md max-h-[92vh] overflow-y-auto">
-      <h3 class="text-lg sm:text-xl font-bold mb-4 text-red-600">
-        <i class="fas fa-exclamation-triangle mr-2"></i>Confirmar Eliminación
-      </h3>
-      <p class="text-sm text-gray-700 mb-4">¿Estás seguro que deseas eliminar este pago?</p>
-      <div *ngIf="pagoAEliminar" class="bg-gray-100 p-3 rounded-lg mb-4 text-sm space-y-1">
-        <p><strong>ID:</strong> {{ pagoAEliminar.ID }}</p>
-        <p><strong>Fecha:</strong> {{ pagoAEliminar.FechaPago | date:'yyyy-MM-dd' }}</p>
-        <p><strong>Mes:</strong> {{ pagoAEliminar.Mes }} {{ pagoAEliminar.Ano }}</p>
-        <p><strong>Monto:</strong> {{ pagoAEliminar.Monto | currency }}</p>
-      </div>
-      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3">
-        <button (click)="cerrarModalEliminar()"
-                class="w-full sm:w-auto bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors">
-          Cancelar
-        </button>
-        <button (click)="eliminarPago()" [disabled]="isSubmitting"
-                class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded disabled:bg-gray-400 transition-colors">
-          {{ isSubmitting ? 'Eliminando...' : 'Eliminar' }}
+  <!-- ============ MODAL ELIMINAR ============ -->
+  <div *ngIf="pagoAEliminar" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tituloEliminar">
+    <div class="modal-panel">
+      <h3 id="tituloEliminar" class="text-lg font-bold text-red-600 mb-3"><i class="fas fa-exclamation-triangle mr-2"></i>Eliminar pago</h3>
+      <p class="text-sm text-slate-600 mb-4">Esta acción no se puede deshacer. El mes volverá a quedar pendiente.</p>
+      <dl class="rounded-lg bg-slate-50 p-3 text-sm grid grid-cols-2 gap-y-1 mb-5">
+        <dt class="text-slate-500">Periodo</dt><dd class="text-right font-medium">{{ pagoAEliminar.Mes }} {{ pagoAEliminar.Ano }}</dd>
+        <dt class="text-slate-500">Fecha</dt><dd class="text-right">{{ pagoAEliminar.FechaPago | date:'dd/MM/yyyy':'UTC' }}</dd>
+        <dt class="text-slate-500">Monto</dt><dd class="text-right font-semibold">{{ pagoAEliminar.Monto | currency:'COP':'symbol-narrow':'1.0-0' }}</dd>
+      </dl>
+      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+        <button type="button" class="btn-secondary" (click)="pagoAEliminar = null">Cancelar</button>
+        <button type="button" class="btn-danger" (click)="eliminarPago()" [disabled]="isSubmitting">
+          <span *ngIf="isSubmitting" class="spinner"></span> Eliminar
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -7,7 +8,7 @@ import { catchError } from 'rxjs/operators';
   providedIn: 'root'
 })
 export class BitacoraService {
-  private baseUrl = 'http://api.ictlatam.com/api/bitacora';
+  private baseUrl = `${environment.apiUrl}/bitacora`;
   
   constructor(private http: HttpClient) {}
   
