@@ -155,6 +155,16 @@ export const routes: Routes = [
   },
 
   // ============================================
+  // ADMINISTRACIÓN - PARAMETRIZACIÓN (cobro, estados, día de corte, empresa)
+  // ============================================
+  {
+    path: 'parametrizacion',
+    loadComponent: () => import('./parametrizacion/parametrizacion.component').then(m => m.ParametrizacionComponent),
+    canActivate: [AuthGuard, PermissionGuard],
+    data: { permissions: ['parametros.leer', 'parametros.editar'] }
+  },
+
+  // ============================================
   // ADMINISTRACIÓN - BITÁCORA
   // ============================================
   { 

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AuthService } from '../services/auth.service';
+import { ParametrosService } from '../services/parametros.service';
 
 type Orden = 'mora' | 'deuda' | 'nombre' | 'sector';
 
@@ -33,10 +34,12 @@ export class MorososComponent implements OnInit {
   constructor(
     private apiService: ApiService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private parametros: ParametrosService
   ) {}
 
   ngOnInit(): void {
+    this.parametros.cargar().subscribe();
     this.tienePermiso = this.authService.hasPermission('morosos.ver');
     this.puedeExportar = this.authService.hasPermission('morosos.exportar');
     this.puedeRegistrarPago = this.authService.hasPermission('pagos.crear');
@@ -86,9 +89,13 @@ export class MorososComponent implements OnInit {
     return l.length ? l.reduce((s, c) => s + c.MesesDeuda, 0) / l.length : 0;
   }
 
+  /** Meses vencidos para corte y plazo de pago (Parametrización) */
+  get mesesParaCorte(): number { return this.parametros.entero('cobro.meses_para_corte'); }
+  get plazoPago(): number { return this.parametros.entero('cobro.dias_plazo_pago'); }
+
   get paraCorte(): number {
-    // Más de un mes vencido: candidatos a corte de servicio
-    return this.morososFiltrados.filter(m => m.MesesDeuda >= 2).length;
+    // Candidatos a corte de servicio
+    return this.morososFiltrados.filter(m => m.MesesDeuda >= this.mesesParaCorte).length;
   }
 
   nivel(m: any): 'bajo' | 'medio' | 'alto' {

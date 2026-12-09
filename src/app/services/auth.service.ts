@@ -42,6 +42,7 @@ export class AuthService {
     // Deben coincidir con data.permissions de app.routes.ts
     '/tipos-servicio': ['servicios.leer'],
     '/estados': ['estados.leer'],
+    '/parametrizacion': ['parametros.leer', 'parametros.editar'],
     '/permisos': ['usuarios.asignar_permisos'],
     '/administrar-usuarios': ['usuarios.leer'],
     '/bitacora': ['bitacora.leer']
@@ -194,6 +195,7 @@ export class AuthService {
       '/tarifas',
       '/tipos-servicio',
       '/estados',
+      '/parametrizacion',
       '/permisos',
       '/bitacora'
     ];

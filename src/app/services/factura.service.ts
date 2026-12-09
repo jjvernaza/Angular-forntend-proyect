@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { ParametrosService } from './parametros.service';
 
 // Declaración global de pdfMake
 declare const pdfMake: any;
@@ -7,12 +8,19 @@ declare const pdfMake: any;
   providedIn: 'root'
 })
 export class FacturaService {
-  
-  constructor() {
+
+  constructor(private parametros: ParametrosService) {
+    // Datos de la empresa (Parametrización); mientras cargan se usan los valores por defecto
+    this.parametros.cargar().subscribe();
     // Cargar pdfMake si no está disponible
     if (typeof pdfMake === 'undefined') {
       this.cargarScriptsPdfMake();
     }
+  }
+
+  /** Dato de la empresa configurado en Parametrización (empresa.nombre, empresa.nit, ...) */
+  private emp(campo: string): string {
+    return this.parametros.valor(`empresa.${campo}`);
   }
 
   // Método para cargar scripts de pdfMake si no están disponibles
@@ -93,11 +101,11 @@ export class FacturaService {
             },
             {
               stack: [
-                { text: 'Voz IP Company', style: 'headerTitle' },
-                { text: 'NIT: 900505805-5', style: 'headerInfo' },
-                { text: 'Email: proyectos@voipbx.co', style: 'headerInfo' },
-                { text: 'Celular: 3180638757', style: 'headerInfo' },
-                { text: 'Conéctate a la máxima velocidad', style: 'slogan' }
+                { text: this.emp('nombre'), style: 'headerTitle' },
+                { text: `NIT: ${this.emp('nit')}`, style: 'headerInfo' },
+                { text: `Email: ${this.emp('email')}`, style: 'headerInfo' },
+                { text: `Celular: ${this.emp('celular')}`, style: 'headerInfo' },
+                { text: this.emp('slogan'), style: 'slogan' }
               ],
               alignment: 'right'
             }
@@ -201,7 +209,7 @@ export class FacturaService {
             { text: 'Información de Pago', style: 'subheader' },
             { text: 'Banco: Bancolombia', style: 'paymentInfo' },
             { text: 'Cuenta: 123-456789-10', style: 'paymentInfo' },
-            { text: 'Titular: Voz IP Company SAS', style: 'paymentInfo' },
+            { text: `Titular: ${this.emp('razon_social')}`, style: 'paymentInfo' },
             { text: 'Referencia: Incluir número de factura', style: 'paymentInfo' }
           ],
           margin: [0, 20, 0, 20]
@@ -209,7 +217,7 @@ export class FacturaService {
         
         // Nota al pie
         {
-          text: 'Gracias por confiar en nosotros. Conéctate a la máxima velocidad con Voz IP Company.',
+          text: `Gracias por confiar en nosotros. ${this.emp('slogan')} con ${this.emp('nombre')}.`,
           style: 'footer'
         }
       ],
@@ -323,11 +331,11 @@ export class FacturaService {
             },
             {
               stack: [
-                { text: 'Voz IP Company', style: 'headerTitle' },
-                { text: 'NIT: 900505805-5', style: 'headerInfo' },
-                { text: 'Email: proyectos@voipbx.co', style: 'headerInfo' },
-                { text: 'Celular: 3180638757', style: 'headerInfo' },
-                { text: 'Conéctate a la máxima velocidad', style: 'slogan' }
+                { text: this.emp('nombre'), style: 'headerTitle' },
+                { text: `NIT: ${this.emp('nit')}`, style: 'headerInfo' },
+                { text: `Email: ${this.emp('email')}`, style: 'headerInfo' },
+                { text: `Celular: ${this.emp('celular')}`, style: 'headerInfo' },
+                { text: this.emp('slogan'), style: 'slogan' }
               ],
               alignment: 'right'
             }
@@ -430,7 +438,7 @@ export class FacturaService {
         
         // Nota al pie
         {
-          text: 'Gracias por su pago. Conéctate a la máxima velocidad con Voz IP Company.',
+          text: `Gracias por su pago. ${this.emp('slogan')} con ${this.emp('nombre')}.`,
           style: 'footer'
         }
       ],

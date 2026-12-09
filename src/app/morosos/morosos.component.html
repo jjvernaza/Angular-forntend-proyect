@@ -13,7 +13,7 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
       <div>
         <h1 class="page-title">Clientes morosos</h1>
-        <p class="page-subtitle">Clientes activos con meses cuyo plazo de pago (35 días desde el día de corte) ya venció. No incluye convenios.</p>
+        <p class="page-subtitle">Clientes activos con meses cuyo plazo de pago ({{ plazoPago }} días desde el día de corte) ya venció. No incluye convenios.</p>
       </div>
       <button *ngIf="puedeExportar && morosos.length" type="button" class="btn-success" (click)="downloadMorososExcel()" [disabled]="exportando">
         <span *ngIf="exportando" class="spinner"></span><i *ngIf="!exportando" class="fas fa-file-excel"></i>
@@ -68,7 +68,7 @@
         <span class="kpi-value">{{ promedioMesesDeuda | number:'1.1-1' }}</span>
       </div>
       <div class="kpi border-l-4 border-l-slate-700">
-        <span class="kpi-label">Para corte (2+ meses)</span>
+        <span class="kpi-label">Para corte ({{ mesesParaCorte }}+ meses)</span>
         <span class="kpi-value">{{ paraCorte }}</span>
       </div>
     </div>

@@ -180,6 +180,17 @@
         </a>
       </li>
       <li>
+        <a [routerLink]="tieneAlgunoDeEstosPermisos(['parametros.leer','parametros.editar']) ? '/parametrizacion' : null"
+           (click)="onNavClick($event, ['parametros.leer','parametros.editar'])"
+           routerLinkActive="bg-gray-700"
+           [class.opacity-50]="!tieneAlgunoDeEstosPermisos(['parametros.leer','parametros.editar'])"
+           [class.cursor-not-allowed]="!tieneAlgunoDeEstosPermisos(['parametros.leer','parametros.editar'])"
+           class="nav-link">
+          <i class="fas fa-sliders-h w-5 flex-shrink-0"></i>
+          <span>Parametrización</span>
+        </a>
+      </li>
+      <li>
         <a [routerLink]="tienePermiso('usuarios.asignar_permisos') ? '/permisos' : null"
            (click)="onNavClick($event, ['usuarios.asignar_permisos'])"
            routerLinkActive="bg-gray-700"

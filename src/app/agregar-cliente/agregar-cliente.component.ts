@@ -8,6 +8,7 @@ import { PlanService } from '../services/plan.service';
 import { SectorService } from '../services/sector.service';
 import { TarifaService } from '../services/tarifa.service';
 import { AuthService } from '../services/auth.service';
+import { ParametrosService } from '../services/parametros.service';
 
 @Component({
   selector: 'app-agregar-cliente',
@@ -39,12 +40,18 @@ export class AgregarClienteComponent implements OnInit {
     private sectorService: SectorService,
     private tarifaService: TarifaService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private parametros: ParametrosService
   ) {}
 
   ngOnInit(): void {
     // ✅ Verificar permisos al cargar el componente
     this.tienePermiso = this.authService.hasPermission('clientes.crear');
+    // Plazo general de Parametrización (si el usuario aún no lo cambió)
+    this.parametros.cargar().subscribe(() => {
+      const ctrl = this.clienteForm?.get('dias_plazo_pago');
+      if (ctrl && !ctrl.dirty) ctrl.setValue(this.parametros.entero('cobro.dias_plazo_pago'));
+    });
     
     console.log('🔐 Verificando permisos en agregar-cliente...');
     console.log('   Tiene permiso clientes.crear:', this.tienePermiso);
@@ -162,7 +169,7 @@ export class AgregarClienteComponent implements OnInit {
           this.mensaje = 'Cliente agregado correctamente';
           this.tipoMensaje = 'success';
           this.mostrarModal = true;
-          this.clienteForm.reset({ dias_plazo_pago: 35 });
+          this.clienteForm.reset({ dias_plazo_pago: this.parametros.entero('cobro.dias_plazo_pago') });
           this.isSubmitting = false;
         },
         error => {
